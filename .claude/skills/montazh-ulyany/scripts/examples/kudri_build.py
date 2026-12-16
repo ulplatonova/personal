@@ -44,7 +44,7 @@ Style: Sub,InterUGC,56,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,1
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 I='{\\fnPlayfairUGCItalicSB}'; R='{\\fnPlayfairUGCSB}'
-HOOK=[(R+'те са'+I+'мые'+R+' куд'+I+'ряш'+R+'ки',540,275),(R+'за 5 ми'+I+'нут',540,345)]  # v3: «те самые кудряшки / за 5 минут», шаг строк 70 (было 80)
+HOOK=[(R+'те са'+I+'мые'+R+' куд'+I+'ряшки',540,275),(R+'за 5 ми'+I+'нут',540,345)]  # v3: «те самые кудряшки / за 5 минут», шаг строк 70 (было 80)
 ev=[f"Dialogue: 1,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-5}}{t}" for t,x,y in HOOK]
 # v4: лёгкая мягкая тень под заголовком (просьба Ульяны 16.12), отдельным слоем
 ev=[f"Dialogue: 0,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x+2},{y+3})\\fsp-5\\1c&H1A1410&\\1a&H90&\\blur7}}{t}" for t,x,y in HOOK]+ev

@@ -44,7 +44,7 @@ Style: Sub,InterUGC,56,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,1
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 I='{\\fnPlayfairUGCItalicSB}'; R='{\\fnPlayfairUGCSB}'
-HOOK=[(R+'куд'+I+'ряш'+R+'ки за',540,270),(R+'5 ми'+I+'нут',540,350)]  # v2: курсив только на части слова, как «упако*вы*ваем»
+HOOK=[(R+'те са'+I+'мые'+R+' куд'+I+'ряш'+R+'ки',540,275),(R+'за 5 ми'+I+'нут',540,345)]  # v3: «те самые кудряшки / за 5 минут», шаг строк 70 (было 80)
 ev=[f"Dialogue: 1,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-5}}{t}" for t,x,y in HOOK]
 # место субтитров по плану: где фон за словом не светлый (ванна и плитка белые — белый текст там не читается)
 def shot_of(t): return max(i for i,c in enumerate(CUTS[:-1]) if c<=t)

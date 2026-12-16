@@ -12,7 +12,7 @@ LEV=(','+','.join(f"volume={g:.2f}dB:enable='between(t,{a},{b})'" for a,b,g in G
 dur=END/SP
 ins=['-i','sep/htdemucs/full/vocals.wav','-ss',str(MOFF),'-i',MUS]; fc=[]
 fc.append(f"[0:a]atrim=0:{END},asetpts=PTS-STARTPTS,apad=pad_dur=2,{CHAIN}{LEV},atrim=0:{END},atempo={SP},apad=whole_dur={dur},afade=t=out:st={dur-0.03}:d=0.03,aformat=channel_layouts=stereo[v]")
-fc.append(f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-19dB,atrim=0:{dur},afade=t=in:d=0.3,afade=t=out:st={dur-2.0}:d=2.0[m]")
+fc.append(f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-23dB,atrim=0:{dur},afade=t=in:d=0.3,afade=t=out:st={dur-2.0}:d=2.0[m]")
 k=2; mixin=['[v]','[m]']
 for t in C['comments']:
     ins+=['-i',TICK]; ms=int(t/SP*1000); fc.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=-26dB,adelay={ms}|{ms}[x{k}]"); mixin.append(f'[x{k}]'); k+=1

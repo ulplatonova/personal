@@ -10,12 +10,12 @@ from zoom_segments import zoom_expr
 K=float(os.environ.get('K','1')); FPS=int(os.environ.get('FPS','60')); SP=float(os.environ.get('SP','1.1')); OW,OH=int(1080*K),int(1920*K)
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=55.19; M0=2.80   # маска считается с 2,80 с исходника
-from cards import CARDS
+from cards import CARDS,LAYOUT
 # (начало, конец, вид, что) — время исходника; границы по началу слов
 # v2: видео на фоне не на всю речь — последняя фраза каждого фрагмента в полный кадр
 WIN=[(2.88,4.90,'card','raki'),(4.90,13.74,'bg','bgv/bA.mp4'),(17.80,20.76,'card','yuk'),(20.76,25.56,'bg','bgv/bB.mp4'),
      (28.26,30.00,'card','buk'),(30.00,33.30,'front','pin'),(33.30,34.76,'card','grob'),(34.76,36.22,'bg','cards/korzina.png'),
-     (38.36,43.32,'card','ikra'),(43.32,47.48,'bg','bgv/bD.mp4')]
+     (38.36,43.32,'card','ikra'),(43.32,53.10,'bg','bgv/bD.mp4')]  # v4: икра на фоне до «И запивать всё это водочкой»
 TICKS=[a for a,b,k,_ in WIN if k!='bg']
 HOOK_END=2.88
 GR="colortemperature=temperature=5800:mix=0.25:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',hue=s=0.97"
@@ -47,10 +47,10 @@ Style: Sub,InterUGC,56,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-HOOKFS=116; LSTEP=86  # v2: межстрочный меньше
+HOOKFS=98; LSTEP=70; BIG=114  # v4: заголовок меньше, межстрочный ещё меньше, «изысканным» крупнее
 hdr=hdr.replace('HOOKFS',str(HOOKFS))
 I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'
-HOOK=[(R+'что пода'+I+'рить'+R+' девуш'+I+'ке',540,250),(R+'с изыскан'+I+'ным',540,250+LSTEP),(R+'вку'+I+'сом',540,250+2*LSTEP)]  # v3: 3 строки — звёздочки по бокам «изысканным»
+HOOK=[(R+'что пода'+I+'рить'+R+' девуш'+I+'ке',540,250),(R+'с {\\fs'+str(BIG)+'}изыскан'+I+'ным',540,250+LSTEP-4),(R+'вку'+I+'сом',540,250+2*LSTEP+8)]  # v3: 3 строки — звёздочки по бокам «изысканным»
 ev=[f"Dialogue: 0,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x+2},{y+3})\\fsp-4\\1c&H1A1410&\\1a&H90&\\blur7}}{t}" for t,x,y in HOOK]
 ev+=[f"Dialogue: 1,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-4}}{t}" for t,x,y in HOOK]
 SH='\\bord5\\3c&H000000&\\3a&H60&\\blur12'
@@ -61,17 +61,17 @@ for i,w in enumerate(words):
     if s!='PINTEREST': s=s.lower()
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
     inbg=any(x<=a<y for x,y,k,_ in WIN if k=='bg')
-    pos=f'{{\\an5\\pos(700,1330){SH}}}' if inbg else f'{{\\an5\\pos(540,1520){SH}}}'
+    pos=f'{{\\an5\\pos(700,1330){SH}}}' if inbg else (f'{{\\an5\\pos(540,420){SH}}}' if LAYOUT=='B' else f'{{\\an5\\pos(540,1520){SH}}}')  # B: субтитры наверху, картинки под головой
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END))},Sub,,0,0,0,,{pos}{s}")
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
 json.dump({'ticks':TICKS,'end':END},open('cues.json','w'))
 # ---------- зум: плавный наезд на хуке и на карточках, на видео-фоне 1.0 ----------
-SEG=[(0,2.88,1.0,1.06),(13.74,17.80,1.0,1.05),(25.56,28.26,1.0,1.04),(36.22,38.36,1.0,1.03),(47.48,END+1,1.0,1.06),(2.88,4.90,1.0,1.025),(17.80,20.76,1.0,1.03),(28.26,30.00,1.0,1.015),(30.00,33.30,1.015,1.035),
+SEG=[(0,2.88,1.0,1.06),(13.74,17.80,1.0,1.05),(25.56,28.26,1.0,1.04),(36.22,38.36,1.0,1.03),(53.10,END+1,1.0,1.04),(2.88,4.90,1.0,1.025),(17.80,20.76,1.0,1.03),(28.26,30.00,1.0,1.015),(30.00,33.30,1.015,1.035),
      (33.30,34.76,1.0,1.02),(38.36,43.32,1.0,1.04)]
 CUT_X,CUT_Y=-40,1920   # вырезанная Ульяна: 50 % кадра, в 4K-координатах
 def comp(i,a,b,kind,what):
     """готовый кусок (уже с цветом) в разрешении OW×OH, 60 к/с, время исходника a..b"""
-    f=K/2; fn=f'bgv/cp{i}_k{K}.mp4'
+    f=K/2; fn=f'bgv/cp{i}_k{K}{LAYOUT}.mp4'
     if os.path.exists(fn) and os.path.getmtime(fn)>max(os.path.getmtime(__file__),os.path.getmtime('cards.py')): return fn
     src=['-ss',str(a),'-t',str(b-a),'-i','source.mov']; mt=['-ss',f'{a-M0:.4f}','-t',str(b-a),'-i','matte.mkv']
     if kind in('card','front'):
@@ -79,7 +79,7 @@ def comp(i,a,b,kind,what):
         ins=src+['-loop','1','-i',png]+mt
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},split[base][cu];[1:v]format=rgba,scale=iw*{f}:ih*{f}:flags=lanczos[cd];"
             f"[base][cd]overlay={int(x*f)}:{int(y*f)}:shortest=1[bc];")
-        if kind=='card': fc+=f"[2:v]format=gray,scale={OW}:{OH}:flags=bicubic[ma];[cu]format=yuva444p[cua];[cua][ma]alphamerge[fg];[bc][fg]overlay=0:0,format=yuv420p[v]"
+        if kind=='card' and LAYOUT=='A': fc+=f"[2:v]format=gray,scale={OW}:{OH}:flags=bicubic[ma];[cu]format=yuva444p[cua];[cua][ma]alphamerge[fg];[bc][fg]overlay=0:0,format=yuv420p[v]"
         else: fc+="[cu]nullsink;[bc]format=yuv420p[v]"
     else:
         bg=['-loop','1','-framerate','60','-t',str(b-a),'-i',what] if what.endswith('.png') else ['-i',what]
@@ -99,7 +99,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     for yy in range(gh): g.putpixel((0,yy),(40,30,25,int(255*0.40*(1-yy/gh)**1.3)))
     g=g.resize((OW,gh))
     # v3: золотые звёздочки по бокам слова «изысканным» (картинка Ульяны), чуть касаются букв; центр и высота в 1080-координатах
-    for fn,cx,cy,hh in (('cards/star0.png',244,402,118),('cards/star1.png',834,408,100)):
+    for fn,cx,cy,hh in (('cards/star0.png',254,384,104),('cards/star1.png',822,390,88)):
         st=Image.open(fn); w=round(st.width*hh*K/st.height); st=st.resize((w,round(hh*K)),Image.LANCZOS)
         sh=Image.new('RGBA',st.size,(20,14,10,0)); sh.putalpha(st.getchannel('A').point(lambda v:int(v*0.45)))
         from PIL import ImageFilter

@@ -3,7 +3,7 @@
 from PIL import Image,ImageDraw,ImageFilter
 import os
 os.makedirs('cards',exist_ok=True)
-H=1240; TOP=150; CX=1080   # высота карточки 620 px в 1080-координатах, верх 75, низ 695 (волосы с 570 — за головой)
+H=960; TOP=130; CX=1080   # 18.12 v2: меньше и выше — картинки почти не касаются головы   # высота карточки 620 px в 1080-координатах, верх 75, низ 695 (волосы с 570 — за головой)
 def crop45(im):
     w,h=im.size; t=4/5
     if w/h<t: nh=round(w/t); y=(h-nh)//2; return im.crop((0,y,w,y+nh))
@@ -26,7 +26,7 @@ CARDS={
  'buk':card(B+'IMG_4879.JPG','buk'),
  'pin':card(B+'IMG_4878.jpg','pin',blur_box=(30,1812,440,1882)),
  'grob':card(B+'IMG_4880.JPG','grob'),
- 'ikra':card('ins/ikra/икра/IMG_4885.JPG','ikra',crop=True),
+ 'ikra':card('ins/own/ikra_set.jpg','ikra')  # v2: кадр сета из первого видео вместо банки,
 }
 # корзина с пивом — статичный фон на весь кадр (по центру, с обрезкой по бокам)
 im=Image.open(B+'IMG_4881.JPG').convert('RGB'); s=max(2160/im.width,3840/im.height)

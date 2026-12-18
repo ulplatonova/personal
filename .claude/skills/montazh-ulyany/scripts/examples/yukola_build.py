@@ -12,9 +12,10 @@ FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=55.19; M0=2.80   # маска считается с 2,80 с исходника
 from cards import CARDS
 # (начало, конец, вид, что) — время исходника; границы по началу слов
-WIN=[(2.88,4.90,'card','raki'),(4.90,17.80,'bg','bgv/bA.mp4'),(17.80,20.76,'card','yuk'),(20.76,28.26,'bg','bgv/bB.mp4'),
-     (28.26,30.00,'card','buk'),(30.00,33.30,'front','pin'),(33.30,34.76,'card','grob'),(34.76,38.36,'bg','cards/korzina.png'),
-     (38.36,43.32,'card','ikra'),(43.32,END,'bg','bgv/bD.mp4')]
+# v2: видео на фоне не на всю речь — последняя фраза каждого фрагмента в полный кадр
+WIN=[(2.88,4.90,'card','raki'),(4.90,13.74,'bg','bgv/bA.mp4'),(17.80,20.76,'card','yuk'),(20.76,25.56,'bg','bgv/bB.mp4'),
+     (28.26,30.00,'card','buk'),(30.00,33.30,'front','pin'),(33.30,34.76,'card','grob'),(34.76,36.22,'bg','cards/korzina.png'),
+     (38.36,43.32,'card','ikra'),(43.32,47.48,'bg','bgv/bD.mp4')]
 TICKS=[a for a,b,k,_ in WIN if k!='bg']
 HOOK_END=2.88
 GR="colortemperature=temperature=5800:mix=0.25:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',hue=s=0.97"
@@ -46,7 +47,7 @@ Style: Sub,InterUGC,56,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-HOOKFS=116; LSTEP=98
+HOOKFS=116; LSTEP=86  # v2: межстрочный меньше
 hdr=hdr.replace('HOOKFS',str(HOOKFS))
 I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'
 HOOK=[(R+'что пода'+I+'рить'+R+' девуш'+I+'ке',540,250),(R+'с изыскан'+I+'ным'+R+' вку'+I+'сом',540,250+LSTEP)]
@@ -65,7 +66,7 @@ for i,w in enumerate(words):
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
 json.dump({'ticks':TICKS,'end':END},open('cues.json','w'))
 # ---------- зум: плавный наезд на хуке и на карточках, на видео-фоне 1.0 ----------
-SEG=[(0,2.88,1.0,1.06),(2.88,4.90,1.0,1.025),(17.80,20.76,1.0,1.03),(28.26,30.00,1.0,1.015),(30.00,33.30,1.015,1.035),
+SEG=[(0,2.88,1.0,1.06),(13.74,17.80,1.0,1.05),(25.56,28.26,1.0,1.04),(36.22,38.36,1.0,1.03),(47.48,END+1,1.0,1.06),(2.88,4.90,1.0,1.025),(17.80,20.76,1.0,1.03),(28.26,30.00,1.0,1.015),(30.00,33.30,1.015,1.035),
      (33.30,34.76,1.0,1.02),(38.36,43.32,1.0,1.04)]
 CUT_X,CUT_Y=-40,1920   # вырезанная Ульяна: 50 % кадра, в 4K-координатах
 def comp(i,a,b,kind,what):

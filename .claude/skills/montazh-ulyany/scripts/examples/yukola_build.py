@@ -47,10 +47,10 @@ Style: Sub,InterUGC,56,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-HOOKFS=98; LSTEP=70; BIG=114  # v4: заголовок меньше, межстрочный ещё меньше, «изысканным» крупнее
+HOOKFS=98; LSTEP=70; BIG=98  # v11: «изысканным» того же размера, что остальные
 hdr=hdr.replace('HOOKFS',str(HOOKFS))
 I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'
-HOOK=[(R+'что пода'+I+'рить'+R+' девуш'+I+'ке',540,250),(R+'с {\\fs'+str(BIG)+'}изыскан'+I+'ным',540,250+LSTEP-4),(R+'вку'+I+'сом',540,250+2*LSTEP+8)]  # v3: 3 строки — звёздочки по бокам «изысканным»
+HOOK=[(R+'что '+I+'по'+R+'дарить дев'+I+'уш'+R+'ке',540,250),(R+'с из'+I+'ыск'+R+'анным',540,250+LSTEP),(I+'вк'+R+'усом',540,250+2*LSTEP)]  # v11: курсив на случайных частях слов (начало, середина), не только окончания
 ev=[f"Dialogue: 0,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x+2},{y+3})\\fsp-4\\1c&H1A1410&\\1a&H90&\\blur7}}{t}" for t,x,y in HOOK]
 ev+=[f"Dialogue: 1,{ts(0)},{ts(HOOK_END)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-4}}{t}" for t,x,y in HOOK]
 SH='\\bord5\\3c&H000000&\\3a&H60&\\blur12'
@@ -106,7 +106,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     for yy in range(gh): g.putpixel((0,yy),(40,30,25,int(255*0.40*(1-yy/gh)**1.3)))
     g=g.resize((OW,gh))
     # v3: золотые звёздочки по бокам слова «изысканным» (картинка Ульяны), чуть касаются букв; центр и высота в 1080-координатах
-    for fn,cx,cy,hh in (('cards/star0.png',254,384,104),('cards/star1.png',822,390,88)):
+    for fn,cx,cy,hh in (('cards/star0.png',292,380,84),('cards/star1.png',788,384,72))  # v11: звёзды меньше:
         st=Image.open(fn); w=round(st.width*hh*K/st.height); st=st.resize((w,round(hh*K)),Image.LANCZOS)
         sh=Image.new('RGBA',st.size,(20,14,10,0)); sh.putalpha(st.getchannel('A').point(lambda v:int(v*0.45)))
         from PIL import ImageFilter

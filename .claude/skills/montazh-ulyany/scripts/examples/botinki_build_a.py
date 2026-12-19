@@ -37,6 +37,13 @@ for w in words:
     j=int(w['s']*100)
     while j<int(w['e']*100)-3 and _db[j]<_thr: j+=1
     if j/100-w['s']>0.03: w['s']=j/100
+# v2: в первой фразе склеиваем «которые я» и «когда-либо» — так они стоят на экране
+_m=[]
+for w in words:
+    if _m and ((_m[-1]['w']=='которые' and w['w']=='я') or (_m[-1]['w']=='когда' and w['w']=='-либо')):
+        _m[-1]=dict(_m[-1],w=_m[-1]['w']+(' ' if w['w']=='я' else '')+w['w'],e=w['e']); continue
+    _m.append(dict(w))
+words=_m
 out=[]
 for w in words:
     w['w']=FIX.get(w['w'],w['w']); out.append(w)
@@ -61,12 +68,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'; LSTEP=74
 # курсив на случайных частях слов (начало, середина, конец вперемешку), все слова одного размера
 HOOK=[(R+'сам'+I+'ые'+R+' кра'+I+'сив'+R+'ые',540,250),(R+'бо'+I+'тин'+R+'ки',540,250+LSTEP)]
-ev=[f"Dialogue: 0,{ts(HOOK_A)},{ts(HOOK_B)},HookP,,0,0,0,,{{\\an8\\pos({x+2},{y+3})\\fsp-4\\1c&H1A1410&\\1a&H60&\\blur9}}{t}" for t,x,y in HOOK]
-ev+=[f"Dialogue: 1,{ts(HOOK_A)},{ts(HOOK_B)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-4}}{t}" for t,x,y in HOOK]
+ev=[]
+# v2: вместо заголовка — первая фраза словами по экрану, как «Так выглядит человек…» во влоге «Садовод»:
+# Inter Regular, крупнее субтитров, каждое слово в своём месте, появляется под речь и копится до склейки
+SCAT={'самые':(285,300,100),'красивые':(785,300,100),'ботинки':(540,1140,150),
+      'которые я':(300,1258,80),'когда-либо':(775,1258,80),'видела':(540,1355,110)}
 SH='\\bord1\\3c&H000000&\\3a&HB0&\\blur3'; SUBY=330   # v3: выше, меньше, тень минимальная
 for i,w in enumerate(words):
     a=w['s']
-    if a<HOOK_B: continue      # первый план — заголовок, без субтитров
+    k=w['w'].rstrip('.,!?').lower()
+    if a<HOOK_B and k in SCAT:
+        x,y,fs=SCAT[k]; ev.append(f"Dialogue: 3,{ts(a)},{ts(HOOK_B-0.01)},Sub,,0,0,0,,{{\\an5\\pos({x},{y})\\fs{fs}\\fsp-2{SH}}}{k}"); continue
     s=w['w'].rstrip('.,!?')
     s=s.lower()
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
@@ -94,7 +106,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     from PIL import ImageFilter
     fl=Image.new('RGBA',(OW,OH),(0,0,0,0))
     # v8c: серебро как на картинке, без тени, непрозрачность 80 %; у «недели» с отступом от слова, маленький справа внизу
-    for cx,cy,hh,rot in ((272,296,64,-14),(730,398,98,16),(776,452,48,-30)):   # v8d: все крупнее ~15 %, правые ближе к тексту
+    for cx,cy,hh,rot in ():   # v2: заголовка нет — цветочков нет   # v8d: все крупнее ~15 %, правые ближе к тексту
         st=Image.open('cards/flower.png').rotate(rot,resample=Image.BICUBIC,expand=True)
         w=round(st.width*hh*K/st.height); st=st.resize((w,round(hh*K)),Image.LANCZOS)
         st.putalpha(st.getchannel('A').point(lambda v:int(v*0.8)))

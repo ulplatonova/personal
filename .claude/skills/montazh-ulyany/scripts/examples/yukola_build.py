@@ -106,7 +106,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     for yy in range(gh): g.putpixel((0,yy),(40,30,25,int(255*0.40*(1-yy/gh)**1.3)))
     g=g.resize((OW,gh))
     # v3: золотые звёздочки по бокам слова «изысканным» (картинка Ульяны), чуть касаются букв; центр и высота в 1080-координатах
-    for fn,cx,cy,hh in (('cards/star0.png',292,380,84),('cards/star1.png',788,384,72))  # v11: звёзды меньше:
+    for fn,cx,cy,hh in (('cards/star0.png',292,380,84),('cards/star1.png',788,384,72)):  # v11: звёзды меньше
         st=Image.open(fn); w=round(st.width*hh*K/st.height); st=st.resize((w,round(hh*K)),Image.LANCZOS)
         sh=Image.new('RGBA',st.size,(20,14,10,0)); sh.putalpha(st.getchannel('A').point(lambda v:int(v*0.45)))
         from PIL import ImageFilter

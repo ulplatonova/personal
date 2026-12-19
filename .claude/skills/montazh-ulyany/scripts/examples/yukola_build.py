@@ -14,9 +14,9 @@ from cards import CARDS,LAYOUT
 # (начало, конец, вид, что) — время исходника; границы по началу слов
 # v2: видео на фоне не на всю речь — последняя фраза каждого фрагмента в полный кадр
 WIN=[(2.88,4.90,'card','raki'),(4.90,13.74,'bg','bgv/bA.mp4'),(17.80,20.76,'card','yuk'),(20.76,25.56,'bg','bgv/bB.mp4'),
-     (28.26,30.00,'card','buk'),(30.00,33.30,'front','pin'),(33.30,34.76,'card','grob'),(34.76,36.22,'bg','cards/korzina.png'),
+     (28.26,30.00,'card','buk'),(30.00,33.30,'front','pin'),(33.30,34.76,'white',0.68),(34.76,36.22,'bg','cards/korzina.png'),  # v5: вместо мема — кадр уменьшается в белой рамке на «В смысле мужской?»
      (38.36,43.32,'card','ikra'),(43.32,53.10,'bg','bgv/bD.mp4')]  # v4: икра на фоне до «И запивать всё это водочкой»
-TICKS=[a for a,b,k,_ in WIN if k!='bg']
+TICKS=[a for a,b,k,_ in WIN if k in('card','front')]
 HOOK_END=2.88
 GR="colortemperature=temperature=5800:mix=0.25:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',hue=s=0.97"
 # ---------- субтитры ----------
@@ -61,20 +61,27 @@ for i,w in enumerate(words):
     if s!='PINTEREST': s=s.lower()
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
     inbg=any(x<=a<y for x,y,k,_ in WIN if k=='bg')
-    pos=f'{{\\an5\\pos(700,1330){SH}}}' if inbg else (f'{{\\an5\\pos(540,420){SH}}}' if LAYOUT=='B' else f'{{\\an5\\pos(540,1520){SH}}}')  # B: субтитры наверху, картинки под головой
+    inwh=any(x<=a<y for x,y,k,_ in WIN if k=='white')
+    if inwh: pos='{\\an5\\pos(540,1400)\\fs44}'  # внутри уменьшенного кадра, на платье
+    elif inbg: pos=f'{{\\an5\\pos(700,1330){SH}}}'
+    else: pos= (f'{{\\an5\\pos(540,420){SH}}}' if LAYOUT=='B' else f'{{\\an5\\pos(540,1520){SH}}}')  # B: субтитры наверху, картинки под головой
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END))},Sub,,0,0,0,,{pos}{s}")
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
 json.dump({'ticks':TICKS,'end':END},open('cues.json','w'))
 # ---------- зум: плавный наезд на хуке и на карточках, на видео-фоне 1.0 ----------
 SEG=[(0,2.88,1.0,1.06),(13.74,17.80,1.0,1.05),(25.56,28.26,1.0,1.04),(36.22,38.36,1.0,1.03),(53.10,END+1,1.0,1.04),(2.88,4.90,1.0,1.025),(17.80,20.76,1.0,1.03),(28.26,30.00,1.0,1.015),(30.00,33.30,1.015,1.035),
-     (33.30,34.76,1.0,1.02),(38.36,43.32,1.0,1.04)]
+     (33.30,34.76,1.0,1.0),(38.36,43.32,1.0,1.04)]
 CUT_X,CUT_Y=-40,1920   # вырезанная Ульяна: 50 % кадра, в 4K-координатах
 def comp(i,a,b,kind,what):
     """готовый кусок (уже с цветом) в разрешении OW×OH, 60 к/с, время исходника a..b"""
     f=K/2; fn=f'bgv/cp{i}_k{K}{LAYOUT}.mp4'
     if os.path.exists(fn) and os.path.getmtime(fn)>max(os.path.getmtime(__file__),os.path.getmtime('cards.py')): return fn
     src=['-ss',str(a),'-t',str(b-a),'-i','source.mov']; mt=['-ss',f'{a-M0:.4f}','-t',str(b-a),'-i','matte.mkv']
-    if kind in('card','front'):
+    if kind=='white':
+        sc=what; w,h=int(OW*sc)//2*2,int(OH*sc)//2*2
+        ins=src
+        fc=f"[0:v]fps=60,scale={w}:{h}:flags=lanczos,format=yuv444p,{GR},pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=#FAF8F5,format=yuv420p[v]"
+    elif kind in('card','front'):
         png,x,y=CARDS[what]
         ins=src+['-loop','1','-i',png]+mt
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},split[base][cu];[1:v]format=rgba,scale=iw*{f}:ih*{f}:flags=lanczos[cd];"

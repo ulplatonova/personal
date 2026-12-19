@@ -7,10 +7,10 @@ MUS=os.environ.get('MUS','../chehol1/mus/sep/htdemucs/france/no_vocals.wav'); MO
 CHAIN='aresample=48000,highpass=f=80,equalizer=f=220:t=q:w=1:g=-3,equalizer=f=500:t=q:w=1.2:g=-1.5,equalizer=f=2400:t=q:w=1:g=3,equalizer=f=4500:t=q:w=0.9:g=9,highshelf=f=7000:g=3,aexciter=amount=1.5:drive=5:freq=3500:ceil=14000:blend=0,deesser=i=0.5:m=0.5:f=0.5,acompressor=threshold=-24dB:ratio=2.5:attack=5:release=150:makeup=2,loudnorm=I=-11:TP=-1.5:LRA=7'
 dur=DUR
 n=len(CUTS)-1
-fc=[f"[0:a]atrim=0:{END},asetpts=PTS-STARTPTS,apad=pad_dur=2,{CHAIN},atrim=0:{END},asplit={n}"+''.join(f'[s{i}]' for i in range(n))]
+fc=[f"[0:a]atrim=0:{END},asetpts=PTS-STARTPTS,apad=pad_dur=2,{CHAIN},aresample=48000,asetpts=N/SR/TB,atrim=0:{END},asetpts=N/SR/TB,asplit={n}"+''.join(f'[s{i}]' for i in range(n))]
 for i in range(n):  # v2: свой темп у каждого плана (как у видео)
     fc.append(f"[s{i}]atrim={CUTS[i]}:{CUTS[i+1]},asetpts=PTS-STARTPTS,atempo={SPS[i]}[t{i}]")
 fc.append(''.join(f'[t{i}]' for i in range(n))+f"concat=n={n}:v=0:a=1,apad=whole_dur={dur},atrim=0:{dur},afade=t=out:st={dur-0.03}:d=0.03,aformat=channel_layouts=stereo[v]")
-fc.append(f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-24dB,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-2.0}:d=2.0[m]")
-fc.append("[v][m]amix=inputs=2:normalize=0:duration=first,aresample=192000,alimiter=limit=0.84:level=0,aresample=48000[o]")
+fc.append(f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-22.5dB,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-2.0}:d=2.0[m]")
+fc.append("[v][m]amix=inputs=2:normalize=0:duration=longest,aresample=192000,alimiter=limit=0.84:level=0,aresample=48000[o]")
 subprocess.run(['ffmpeg','-v','error','-y','-i','sep/htdemucs/full/vocals.wav','-ss',str(MOFF),'-i',MUS,'-filter_complex',';'.join(fc),'-map','[o]','-c:a','pcm_s24le',OUT],check=True)

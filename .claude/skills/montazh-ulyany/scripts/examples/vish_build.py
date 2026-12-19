@@ -8,14 +8,15 @@ from zoom_segments import zoom_expr
 K=float(os.environ.get('K','1')); FPS=int(os.environ.get('FPS','60')); SP=float(os.environ.get('SP','1.1')); OW,OH=int(1080*K),int(1920*K)
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=49.50
-CUTS=[0,3.03424,5.4072,8.78422,11.9177,13.4778,18.8882,23.1981,25.5716,29.3414,32.881,34.3614,42.853,46.0483,END]
+# v3: склейки = точные слоты кадров после fps=66 (минус 3 мс), иначе белая рамка ловила кадр соседнего плана
+CUTS=[0]+[x-0.003 for x in (3.0303,5.40909,8.78788,11.9242,13.4848,18.8939,23.197,25.5758,29.3485,32.8788,34.3636,42.8485,46.0455)]+[END]
 HOOK_A,HOOK_B=CUTS[1],CUTS[2]   # v2: «со 2-го кадра» = со второго плана; на первом (полу-ч/б) ни заголовка, ни субтитров
 # белые рамки на акцентах: (начало, конец, масштаб) — время исходника
 WHITE=[(CUTS[7],CUTS[8],0.68),       # «Мне прям очень нравится такое сочетание» — v2: ровно со склейки (не видно кадра с собакой)
        (CUTS[10],CUTS[11],0.68)]      # v2: снимаю ботинки, вид сверху вниз (примерка в платье — без рамки)
 GLOW=(CUTS[11],CUTS[13])              # v2: колготки со стразами — сильнее сверкание (свечение светлых бликов + резкость)
 # v2: скорость по планам — быстрые куски медленнее, медленные быстрее (слоги/с выровнены), без речи ×1,1
-SPS=[1.25,1.04,1.0,1.0,1.1,1.14,1.2,1.0,1.17,1.25,1.1,1.06,1.1,1.09]
+SPS=[1.05,1.04,1.0,1.0,1.1,1.1,1.1,1.0,1.1,1.1,1.1,1.06,1.1,1.09]   # v3: не быстрее 1.1, «сдайте меня в рехаб» 1.05
 def tmap(t):
     o=0.0
     for i in range(len(CUTS)-1):
@@ -27,8 +28,17 @@ DUR=tmap(END)
 GR="colortemperature=temperature=5600:mix=0.35:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03"
 # ---------- субтитры ----------
 words=[dict(w) for w in json.load(open('words.json'))]
-FIX={'Шапоголизм.':'шопоголизма.','Утепленные':'утеплённые','теплые':'тёплые','Калзидонии,':'CALZEDONIA,','Калзидония':'CALZEDONIA',
-     'пришел':'пришёл','пришел?':'пришёл?','черных':'чёрных','Виш.':'ВИШ.','Плэзендропа.':'ПЛЭЗЕНДРОП.','Еще':'Ещё'}  # ВИШ / ПЛЭЗЕНДРОП — уточнить написание у Ульяны
+FIX={'Шапоголизм.':'шопоголизма.','Утепленные':'утеплённые','теплые':'тёплые','Калзидонии,':'calzedonia,','Калзидония':'calzedonia',
+     'пришел':'пришёл','пришел?':'пришёл?','черных':'чёрных','Виш.':'wysh.','Плэзендропа.':'poison drop.','Еще':'Ещё'}  # v3: бренды строчными
+# v3: начало слова — по реальному началу голоса (whisper ставит раньше, особенно после пауз)
+import numpy as np, subprocess
+_raw=subprocess.run(['ffmpeg','-v','error','-i','sep/htdemucs/full/vocals.wav','-ac','1','-ar','16000','-f','f32le','-'],capture_output=True).stdout
+_x=np.frombuffer(_raw,np.float32); _db=20*np.log10(np.sqrt(np.convolve(_x**2,np.ones(160)/160,'same'))[::160]+1e-9)
+_thr=np.percentile(_db,95)-30
+for w in words:
+    j=int(w['s']*100)
+    while j<int(w['e']*100)-3 and _db[j]<_thr: j+=1
+    if j/100-w['s']>0.03: w['s']=j/100
 out=[]
 for w in words:
     w['w']=FIX.get(w['w'],w['w']); out.append(w)
@@ -46,7 +56,7 @@ PlayResY: 1920
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: HookP,PlayfairUGC,104,&H00D3EBF5,&H00D3EBF5,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,8,0,0,0,1
-Style: Sub,InterUGC,56,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,2,60,60,0,1
+Style: Sub,InterUGC,48,&H1AFFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,2,60,60,0,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -55,17 +65,17 @@ I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'; LSTEP=74
 HOOK=[(R+'боль'+I+'шая'+R+' рас'+I+'па'+R+'ковка',540,250),(I+'эт'+R+'ой не'+I+'де'+R+'ли',540,250+LSTEP)]
 ev=[f"Dialogue: 0,{ts(HOOK_A)},{ts(HOOK_B)},HookP,,0,0,0,,{{\\an8\\pos({x+2},{y+3})\\fsp-4\\1c&H1A1410&\\1a&H60&\\blur9}}{t}" for t,x,y in HOOK]
 ev+=[f"Dialogue: 1,{ts(HOOK_A)},{ts(HOOK_B)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-4}}{t}" for t,x,y in HOOK]
-SH='\\bord6\\3c&H000000&\\3a&H50&\\blur12'; SUBY=380   # v2: субтитры над головой
+SH='\\bord1\\3c&H000000&\\3a&HB0&\\blur3'; SUBY=330   # v3: выше, меньше, тень минимальная
 for i,w in enumerate(words):
     a=w['s']
     if a<HOOK_B: continue      # v2: первый план без субтитров; «Большая распаковка…» повторяет заголовок
     s=w['w'].rstrip('.,!?')
-    s=' '.join(t if t in ('CALZEDONIA','ВИШ','ПЛЭЗЕНДРОП') else t.lower() for t in s.split())
+    s=s.lower()
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
     c=min(x for x in CUTS if x>a)
     if w['e']<=c+0.03: nb=min(nb,c)   # v2: субтитр не заезжает на следующий план
     wh=[sc for x,y,sc in WHITE if x<=a<y]
-    pos=f'{{\\an5\\pos(540,{int(960+(SUBY-960)*wh[0])})\\fs46{SH}}}' if wh else f'{{\\an5\\pos(540,{SUBY}){SH}}}'
+    pos=f'{{\\an5\\pos(540,{int(960+(SUBY-960)*wh[0])})\\fs40{SH}}}' if wh else f'{{\\an5\\pos(540,{SUBY}){SH}}}'
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END))},Sub,,0,0,0,,{pos}{s}")
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
 # ---------- зум: плавный наезд на каждом плане, в белой рамке — без зума ----------

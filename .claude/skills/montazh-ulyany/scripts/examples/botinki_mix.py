@@ -1,13 +1,13 @@
-# «Ботинки wysh», звук (v2: без тиков): голос части A (demucs + цепочка «Распаковки виш» v6, темп по планам) + «Hey Ma» без вокала.
+# «Ботинки wysh», звук (v2: без тиков): голос части A (demucs + цепочка «Распаковки виш» v6, темп по планам) + «I Run» со словами.
 # Музыка сдвинута так, чтобы сильная доля пришлась ровно на начало финала; в финале музыка чуть громче (голоса нет).
 import subprocess,sys,os
 sys.argv=['x']
 from build_a import CUTS,SPS,END,DUR
 # v2: «Hey Ma» без вокала (с 9,5 с трека), сильная доля ровно на начале финала
-DA=DUR; BEAT=0.8475; B0=9.5+0.6124
+DA=DUR; BEAT=0.8707; B0=7.3+0.4731   # v4: «I Run» со словами, с 7,3 с трека
 DB=19*BEAT/2; TOT=DA+DB
-k=next(k for k in range(100) if B0+k*BEAT-DA>=9.5); MOFF=B0+k*BEAT-DA
-MUS='../music/heyma.wav'   # v3: со словами; TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'
+k=next(k for k in range(100) if B0+k*BEAT-DA>=7.3); MOFF=B0+k*BEAT-DA
+MUS='../music/irun.wav'; TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'
 CHAIN='aresample=48000,highpass=f=80,agate=threshold=0.003:ratio=3:attack=5:release=150:range=0.12,equalizer=f=220:t=q:w=1:g=-3,equalizer=f=500:t=q:w=1.2:g=-1.5,equalizer=f=2400:t=q:w=1:g=2,equalizer=f=4500:t=q:w=0.9:g=4.5,highshelf=f=7000:g=1.5,aexciter=amount=1:drive=4:freq=3500:ceil=12000:blend=0,deesser=i=0.8:m=0.6:f=0.5,acompressor=threshold=-24dB:ratio=2.5:attack=5:release=150:makeup=2,loudnorm=I=-11:TP=-1.5:LRA=7'
 subprocess.run(['ffmpeg','-v','error','-y','-i','sep/htdemucs/src/vocals.wav','-af',f"atrim=0:{END+1},asetpts=PTS-STARTPTS,apad=pad_dur=2,{CHAIN},aresample=48000,atrim=0:{END}",'-c:a','pcm_s24le','voice_proc.wav'],check=True)
 n=len(CUTS)-1

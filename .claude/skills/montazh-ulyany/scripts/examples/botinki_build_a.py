@@ -25,6 +25,9 @@ def tmap(t):
     return o
 DUR=tmap(END)
 GR="colortemperature=temperature=5600:mix=0.35:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03"
+# v4: выравнивание цвета по планам (лампа на фоне садилась) — баланс белого + яркость, подобраны по нейтральным участкам (cc.py, ccs/filters.json)
+_F=json.load(open('ccs/filters.json'))
+GR+=''.join(f",{f}:enable='between(t,{CUTS[i]},{CUTS[i+1]-0.0005})'" for i in range(len(CUTS)-1) for f in _F[f'A{i}'])
 # ---------- субтитры ----------
 words=[dict(w) for w in json.load(open('words.json'))]
 FIX={'Wish.':'wysh.','утепленные,':'утеплённые,'}

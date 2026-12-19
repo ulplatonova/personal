@@ -1,10 +1,10 @@
 # «Ботинки wysh», часть B (v3): спокойный финал в стиле Ульяны (активная нарезка с пульсом и коллаж не понравились).
-# Обычные склейки на сильные доли «Hey Ma», на каждом плане плавный субпиксельный наезд 1.00→1.04 (perspective),
+# Обычные склейки на сильные доли трека, на каждом плане плавный субпиксельный наезд 1.00→1.04 (perspective),
 # последний план — ботинки сверху в белой рамке (68 % на #FAF8F5), музыка затухает.
 # Кадры: этот исходник + ботинки из «Распаковки виш».
 import os,subprocess
 K=float(os.environ.get('K','1')); FPS=60; OW,OH=int(1080*K),int(1920*K)
-HB=0.8475/2      # полдоли «Hey Ma»
+HB=0.8707/2      # v4: полдоли «I Run»
 GR="colortemperature=temperature=5600:mix=0.35:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03"
 B='source.mov'; V='../vish/source.mov'
 # v3: только кадры с ботинками, где рот закрыт (ботинки в руках и разговор у зеркала из «Распаковки виш» убраны)
@@ -14,7 +14,8 @@ CLIPS=[(B,15.92,3,'zoom'),    # проходка, ноги в ботинках
        (V,32.92,3,'zoom'),    # «Распаковка виш»: вид сверху
        (V,44.62,3,'zoom'),    # «Распаковка виш»: идёт к камере в платье и ботинках
        (B,19.38,4,'white')]   # вид сверху — в белой рамке, финал
-TMP='bparts3'; os.makedirs(TMP,exist_ok=True)
+import json; CC=json.load(open('ccs/filters.json'))
+TMP='bparts4'; os.makedirs(TMP,exist_ok=True)
 ENC=['-c:v','libx264','-preset','medium','-crf','10','-pix_fmt','yuv420p','-r',str(FPS)]
 def run(a): subprocess.run(['ffmpeg','-nostdin','-v','error','-y',*a],check=True)
 parts=[]; cum=0
@@ -22,7 +23,7 @@ for i,(src,a,n,kind) in enumerate(CLIPS):
     nf=round((cum+n)*HB*FPS)-round(cum*HB*FPS); cum+=n; d=nf/FPS
     fn=f'{TMP}/c{i}_k{K}.mp4'; parts.append(fn)
     if os.path.exists(fn): continue
-    base=f"fps={FPS},scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR}"
+    base=f"fps={FPS},scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},"+','.join(CC[f'B{i}'])   # v4: цвет выровнен по планам
     if kind=='zoom':
         Z=f"(1+0.04*(in/{FPS})/{d:.4f})"
         X0=f"(W/2-W/2/{Z})"; Y0=f"(H*0.45-H*0.45/{Z})"; X1=f"(W/2+W/2/{Z})"; Y2=f"(H*0.45+H*0.55/{Z})"

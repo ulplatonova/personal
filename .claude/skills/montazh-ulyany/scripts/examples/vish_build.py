@@ -1,3 +1,4 @@
+import math
 # Рилс «Распаковка виш» (19.12.2026): классическая обработка montazh-ulyany — ×1,1, тёплая цветокоррекция, голос (demucs + цепочка
 # «Распаковки»), музыка тихо, субтитры Inter по слову, статичный хук Playfair Regular (не жирный) с курсивом на случайных частях слов —
 # со 2-го кадра до первой склейки после «…этой недели»; плавные наезды по планам, белые рамки (кадр 68 % на #FAF8F5) на акцентах.
@@ -108,9 +109,11 @@ if __name__=='__main__' and len(sys.argv)>1:
     fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps={FR},scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},perspective=x0='{X0}':y0='{Y0}':x1='{X1}':y1='{Y0}':x2='{X0}':y2='{Y2}':x3='{X1}':y3='{Y2}':interpolation=cubic:eval=frame,format=yuv420p,setsar=1,split={len(WHITE)+2}[m0][gw]"+''.join(f'[w{i}]' for i in range(len(WHITE)))]
     for i,(a,b,sc) in enumerate(WHITE):
         w,h=int(OW*sc)//2*2,int(OH*sc)//2*2
-        fc.append(f"[w{i}]trim={a}:{b},scale={w}:{h}:flags=lanczos,pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=#FAF8F5[wp{i}];[m{i}][wp{i}]overlay=0:0:enable='between(t,{a},{b-0.0005})':eof_action=pass[m{i+1}]")
+        k0=math.ceil(a*FR-1e-6)   # v9: ветка не «молчит» до окна (tpad), иначе в 4K overlay копил кадры и падал по памяти
+        fc.append(f"[w{i}]trim={a}:{b},setpts=PTS-STARTPTS,scale={w}:{h}:flags=lanczos,pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=#FAF8F5,tpad=start={k0}:color=#FAF8F5[wp{i}];[m{i}][wp{i}]overlay=0:0:enable='between(t,{a},{b-0.0005})':eof_action=pass[m{i+1}]")
     n=len(WHITE); ga,gb=GLOW
-    fc.append(f"[gw]trim={ga}:{gb},format=gbrp,split[g1][g2];[g2]curves=all='0/0 0.86/0 1/1',gblur=sigma={6*K}[gl];[g1]format=yuv444p,unsharp=5:5:0.7,format=gbrp[gs];[gs][gl]blend=all_mode=screen:all_opacity=0.55,format=yuv420p[gx];[m{n}][gx]overlay=0:0:enable='between(t,{ga},{gb-0.0005})':eof_action=pass[mg]")
+    kg=math.ceil(ga*FR-1e-6)
+    fc.append(f"[gw]trim={ga}:{gb},setpts=PTS-STARTPTS,format=gbrp,split[g1][g2];[g2]curves=all='0/0 0.86/0 1/1',gblur=sigma={6*K}[gl];[g1]format=yuv444p,unsharp=5:5:0.7,format=gbrp[gs];[gs][gl]blend=all_mode=screen:all_opacity=0.55,format=yuv420p,tpad=start={kg}[gx];[m{n}][gx]overlay=0:0:enable='between(t,{ga},{gb-0.0005})':eof_action=pass[mg]")
     TE='+'.join([])
     o=0.0; ex=''
     for i in range(len(CUTS)-1):

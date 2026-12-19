@@ -92,7 +92,17 @@ if __name__=='__main__' and len(sys.argv)>1:
     gh=int(800*K); g=Image.new('RGBA',(1,gh))   # v2: затемнение мягкое (сильное не понравилось), на всё видео под верхними субтитрами
     for yy in range(gh): g.putpixel((0,yy),(40,30,25,int(255*0.30*(1-yy/gh)**1.3)))
     g.resize((OW,gh)).save(f'topgrad_k{K}.png')
-    cmd=['ffmpeg','-nostdin','-v','error','-y','-i',f'mix_{SP}.wav','-i','source.mov','-loop','1','-framerate','60','-t',str(END+2),'-i',f'topgrad_k{K}.png']
+    # v8: маленькие серебряные цветочки (картинка Ульяны) по бокам строки «этой недели», только пока виден заголовок
+    from PIL import ImageFilter
+    fl=Image.new('RGBA',(OW,OH),(0,0,0,0))
+    # v8c: серебро как на картинке, без тени, непрозрачность 80 %; у «недели» с отступом от слова, маленький справа внизу
+    for cx,cy,hh,rot in ((190,296,64,-14),(796,398,98,16),(862,470,48,-30)):   # v8d: все крупнее ~15 %, правые ближе к тексту
+        st=Image.open('cards/flower.png').rotate(rot,resample=Image.BICUBIC,expand=True)
+        w=round(st.width*hh*K/st.height); st=st.resize((w,round(hh*K)),Image.LANCZOS)
+        st.putalpha(st.getchannel('A').point(lambda v:int(v*0.8)))
+        fl.alpha_composite(st,(int(cx*K-w/2),int(cy*K-hh*K/2)))
+    fl.save(f'cards/flowers_k{K}.png')
+    cmd=['ffmpeg','-nostdin','-v','error','-y','-i',f'mix_{SP}.wav','-i','source.mov','-loop','1','-framerate','60','-t',str(END+2),'-i',f'topgrad_k{K}.png','-loop','1','-framerate','60','-t',str(END+2),'-i',f'cards/flowers_k{K}.png']
     FR=FPS*SP; Z=zoom_expr(SEG).replace('it',f'(in/{FR})')
     X0=f"(W/2-W/2/({Z}))"; Y0=f"(H*0.40-H*0.40/({Z}))"; X1=f"(W/2+W/2/({Z}))"; Y2=f"(H*0.40+H*0.60/({Z}))"
     fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps={FR},scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},perspective=x0='{X0}':y0='{Y0}':x1='{X1}':y1='{Y0}':x2='{X0}':y2='{Y2}':x3='{X1}':y3='{Y2}':interpolation=cubic:eval=frame,format=yuv420p,setsar=1,split={len(WHITE)+2}[m0][gw]"+''.join(f'[w{i}]' for i in range(len(WHITE)))]
@@ -108,6 +118,6 @@ if __name__=='__main__' and len(sys.argv)>1:
         ex+=f"if(lt(T,{b2}),{o:.6f}+(T-{a})/{SPS[i]},"
         o+=(b2-a)/SPS[i]
     ex+=f"{o:.6f}"+')'*(len(CUTS)-1)
-    fc.append(f"[mg][2:v]overlay=0:0:enable='gte(t,{HOOK_A})"+''.join(f"*not(between(t,{x},{y}))" for x,y,_ in WHITE)+f"'[g];[g]ass=subs.ass:fontsdir={FD},setpts='({ex})/TB',fps={FPS}[v]")
+    fc.append(f"[mg][2:v]overlay=0:0:enable='gte(t,{HOOK_A})"+''.join(f"*not(between(t,{x},{y}))" for x,y,_ in WHITE)+f"'[g0];[g0][3:v]overlay=0:0:enable='between(t,{HOOK_A},{HOOK_B-0.0005})'[g];[g]ass=subs.ass:fontsdir={FD},setpts='({ex})/TB',fps={FPS}[v]")
     cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a',*vargs,'-shortest',out]
     subprocess.run(cmd,check=True)

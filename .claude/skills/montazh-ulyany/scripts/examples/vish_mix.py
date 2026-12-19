@@ -13,6 +13,6 @@ fc=[f"[0:a]asplit={n}"+''.join(f'[s{i}]' for i in range(n))]
 for i in range(n):  # v2: свой темп у каждого плана (как у видео)
     fc.append(f"[s{i}]atrim={CUTS[i]}:{CUTS[i+1]},asetpts=PTS-STARTPTS,atempo={SPS[i]}[t{i}]")
 fc.append(''.join(f'[t{i}]' for i in range(n))+f"concat=n={n}:v=0:a=1,apad=whole_dur={dur},atrim=0:{dur},afade=t=out:st={dur-0.03}:d=0.03,aformat=channel_layouts=stereo[v]")
-fc.append(f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-20.5dB,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-2.0}:d=2.0[m]")
+fc.append(f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-19dB,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-2.0}:d=2.0[m]")
 fc.append("[v][m]amix=inputs=2:normalize=0:duration=first,aresample=192000,alimiter=limit=0.84:level=0,aresample=48000[o]")
 subprocess.run(['ffmpeg','-v','error','-y','-i','voice_proc.wav','-ss',str(MOFF),'-i',MUS,'-filter_complex',';'.join(fc),'-map','[o]','-c:a','pcm_s24le',OUT],check=True)

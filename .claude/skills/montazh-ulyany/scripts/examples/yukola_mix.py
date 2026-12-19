@@ -3,7 +3,7 @@ import json,subprocess,sys,os
 from build import SP,END
 C=json.load(open('cues.json'))
 OUT=sys.argv[1] if len(sys.argv)>1 else f'mix_{SP}.wav'
-MUS=os.environ.get('MUS','../music/dl/champagne.wav'); MOFF=float(os.environ.get('MOFF','0'))  # v6: бодрее — Champagne Coast «Piano» (с диска, папка «звуки»; уже без голоса)
+MUS=os.environ.get('MUS','../music/dl/sep/htdemucs/baby/no_vocals.wav'); MOFF=float(os.environ.get('MOFF','0.72'))  # v7: «Baby» с диска (выбор Ульяны), без вокала; первые 0,72 с — школьный звонок, отрезаны
 TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'
 CHAIN='aresample=48000,highpass=f=80,equalizer=f=220:t=q:w=1:g=-3,equalizer=f=500:t=q:w=1.2:g=-1.5,equalizer=f=2400:t=q:w=1:g=3,equalizer=f=4500:t=q:w=0.9:g=9,highshelf=f=7000:g=3,aexciter=amount=1.5:drive=5:freq=3500:ceil=14000:blend=0,deesser=i=0.5:m=0.5:f=0.5,acompressor=threshold=-24dB:ratio=2.5:attack=5:release=150:makeup=2,loudnorm=I=-11:TP=-1.5:LRA=7'
 dur=END/SP

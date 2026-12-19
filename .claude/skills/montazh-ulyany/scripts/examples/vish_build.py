@@ -9,11 +9,21 @@ K=float(os.environ.get('K','1')); FPS=int(os.environ.get('FPS','60')); SP=float(
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=49.50
 CUTS=[0,3.03424,5.4072,8.78422,11.9177,13.4778,18.8882,23.1981,25.5716,29.3414,32.881,34.3614,42.853,46.0483,END]
-HOOK_A,HOOK_B=1/60,CUTS[2]   # со 2-го кадра до склейки на леггинсы
+HOOK_A,HOOK_B=CUTS[1],CUTS[2]   # v2: «со 2-го кадра» = со второго плана; на первом (полу-ч/б) ни заголовка, ни субтитров
 # белые рамки на акцентах: (начало, конец, масштаб) — время исходника
-WHITE=[(22.96,CUTS[8],0.68),          # «Мне прям очень нравится такое сочетание»
-       (30.44,CUTS[10],0.68),         # «…смотрятся просто потрясающе»
-       (CUTS[12],CUTS[13],0.68)]      # выход в платье с колготками
+WHITE=[(CUTS[7],CUTS[8],0.68),       # «Мне прям очень нравится такое сочетание» — v2: ровно со склейки (не видно кадра с собакой)
+       (CUTS[10],CUTS[11],0.68)]      # v2: снимаю ботинки, вид сверху вниз (примерка в платье — без рамки)
+GLOW=(CUTS[11],CUTS[13])              # v2: колготки со стразами — сильнее сверкание (свечение светлых бликов + резкость)
+# v2: скорость по планам — быстрые куски медленнее, медленные быстрее (слоги/с выровнены), без речи ×1,1
+SPS=[1.25,1.04,1.0,1.0,1.1,1.14,1.2,1.0,1.17,1.25,1.1,1.06,1.1,1.09]
+def tmap(t):
+    o=0.0
+    for i in range(len(CUTS)-1):
+        a,b=CUTS[i],CUTS[i+1]
+        if t<b: return o+(t-a)/SPS[i]
+        o+=(b-a)/SPS[i]
+    return o
+DUR=tmap(END)
 GR="colortemperature=temperature=5600:mix=0.35:pl=1,curves=master='0/0.012 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03"
 # ---------- субтитры ----------
 words=[dict(w) for w in json.load(open('words.json'))]
@@ -45,15 +55,17 @@ I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'; LSTEP=74
 HOOK=[(R+'боль'+I+'шая'+R+' рас'+I+'па'+R+'ковка',540,250),(I+'эт'+R+'ой не'+I+'де'+R+'ли',540,250+LSTEP)]
 ev=[f"Dialogue: 0,{ts(HOOK_A)},{ts(HOOK_B)},HookP,,0,0,0,,{{\\an8\\pos({x+2},{y+3})\\fsp-4\\1c&H1A1410&\\1a&H60&\\blur9}}{t}" for t,x,y in HOOK]
 ev+=[f"Dialogue: 1,{ts(HOOK_A)},{ts(HOOK_B)},HookP,,0,0,0,,{{\\an8\\pos({x},{y})\\fsp-4}}{t}" for t,x,y in HOOK]
-SH='\\bord5\\3c&H000000&\\3a&H60&\\blur12'
+SH='\\bord6\\3c&H000000&\\3a&H50&\\blur12'; SUBY=380   # v2: субтитры над головой
 for i,w in enumerate(words):
     a=w['s']
-    if 3.0<=a<HOOK_B: continue      # «Большая распаковка покупок этой недели» — повторяет заголовок
+    if a<HOOK_B: continue      # v2: первый план без субтитров; «Большая распаковка…» повторяет заголовок
     s=w['w'].rstrip('.,!?')
     s=' '.join(t if t in ('CALZEDONIA','ВИШ','ПЛЭЗЕНДРОП') else t.lower() for t in s.split())
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
+    c=min(x for x in CUTS if x>a)
+    if w['e']<=c+0.03: nb=min(nb,c)   # v2: субтитр не заезжает на следующий план
     wh=[sc for x,y,sc in WHITE if x<=a<y]
-    pos=f'{{\\an5\\pos(540,{int(960+(1300-960)*wh[0])})\\fs46{SH}}}' if wh else f'{{\\an5\\pos(540,1300){SH}}}'
+    pos=f'{{\\an5\\pos(540,{int(960+(SUBY-960)*wh[0])})\\fs46{SH}}}' if wh else f'{{\\an5\\pos(540,{SUBY}){SH}}}'
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END))},Sub,,0,0,0,,{pos}{s}")
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
 # ---------- зум: плавный наезд на каждом плане, в белой рамке — без зума ----------
@@ -67,18 +79,25 @@ for i in range(len(CUTS)-1):
     SEG.append((a,b,1.0,z1))
 if __name__=='__main__' and len(sys.argv)>1:
     out=sys.argv[1]; vargs=sys.argv[2].split('|')
-    gh=int(900*K)  # светлая стена: затемнение под заголовком сильнее, чем в «Кудряшках»
-    gh=int(900*K); g=Image.new('RGBA',(1,gh))
-    for yy in range(gh): g.putpixel((0,yy),(40,30,25,int(255*0.62*(1-yy/gh)**1.2)))
+    gh=int(800*K); g=Image.new('RGBA',(1,gh))   # v2: затемнение мягкое (сильное не понравилось), на всё видео под верхними субтитрами
+    for yy in range(gh): g.putpixel((0,yy),(40,30,25,int(255*0.30*(1-yy/gh)**1.3)))
     g.resize((OW,gh)).save(f'topgrad_k{K}.png')
-    cmd=['ffmpeg','-nostdin','-v','error','-y','-i',f'mix_{SP}.wav','-i','source.mov','-loop','1','-framerate','60','-t','8','-i',f'topgrad_k{K}.png']
+    cmd=['ffmpeg','-nostdin','-v','error','-y','-i',f'mix_{SP}.wav','-i','source.mov','-loop','1','-framerate','60','-t',str(END+2),'-i',f'topgrad_k{K}.png']
     FR=FPS*SP; Z=zoom_expr(SEG).replace('it',f'(in/{FR})')
     X0=f"(W/2-W/2/({Z}))"; Y0=f"(H*0.40-H*0.40/({Z}))"; X1=f"(W/2+W/2/({Z}))"; Y2=f"(H*0.40+H*0.60/({Z}))"
-    fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps={FR},scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},perspective=x0='{X0}':y0='{Y0}':x1='{X1}':y1='{Y0}':x2='{X0}':y2='{Y2}':x3='{X1}':y3='{Y2}':interpolation=cubic:eval=frame,format=yuv420p,setsar=1,split={len(WHITE)+1}[m0]"+''.join(f'[w{i}]' for i in range(len(WHITE)))]
+    fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps={FR},scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},perspective=x0='{X0}':y0='{Y0}':x1='{X1}':y1='{Y0}':x2='{X0}':y2='{Y2}':x3='{X1}':y3='{Y2}':interpolation=cubic:eval=frame,format=yuv420p,setsar=1,split={len(WHITE)+2}[m0][gw]"+''.join(f'[w{i}]' for i in range(len(WHITE)))]
     for i,(a,b,sc) in enumerate(WHITE):
         w,h=int(OW*sc)//2*2,int(OH*sc)//2*2
         fc.append(f"[w{i}]trim={a}:{b},scale={w}:{h}:flags=lanczos,pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=#FAF8F5[wp{i}];[m{i}][wp{i}]overlay=0:0:enable='between(t,{a},{b-0.0005})':eof_action=pass[m{i+1}]")
-    n=len(WHITE)
-    fc.append(f"[m{n}][2:v]overlay=0:0:enable='between(t,{HOOK_A-0.001},{HOOK_B})'[g];[g]ass=subs.ass:fontsdir={FD},setpts=PTS/{SP},fps={FPS}[v]")
+    n=len(WHITE); ga,gb=GLOW
+    fc.append(f"[gw]trim={ga}:{gb},format=gbrp,split[g1][g2];[g2]curves=all='0/0 0.86/0 1/1',gblur=sigma={6*K}[gl];[g1]format=yuv444p,unsharp=5:5:0.7,format=gbrp[gs];[gs][gl]blend=all_mode=screen:all_opacity=0.55,format=yuv420p[gx];[m{n}][gx]overlay=0:0:enable='between(t,{ga},{gb-0.0005})':eof_action=pass[mg]")
+    TE='+'.join([])
+    o=0.0; ex=''
+    for i in range(len(CUTS)-1):
+        a,b2=CUTS[i],CUTS[i+1]
+        ex+=f"if(lt(T,{b2}),{o:.6f}+(T-{a})/{SPS[i]},"
+        o+=(b2-a)/SPS[i]
+    ex+=f"{o:.6f}"+')'*(len(CUTS)-1)
+    fc.append(f"[mg][2:v]overlay=0:0:enable='gte(t,{HOOK_A})"+''.join(f"*not(between(t,{x},{y}))" for x,y,_ in WHITE)+f"'[g];[g]ass=subs.ass:fontsdir={FD},setpts='({ex})/TB',fps={FPS}[v]")
     cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a',*vargs,'-shortest',out]
     subprocess.run(cmd,check=True)

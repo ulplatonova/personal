@@ -96,7 +96,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     from PIL import ImageFilter
     fl=Image.new('RGBA',(OW,OH),(0,0,0,0))
     # v8c: серебро как на картинке, без тени, непрозрачность 80 %; у «недели» с отступом от слова, маленький справа внизу
-    for cx,cy,hh,rot in ((190,296,64,-14),(796,398,98,16),(862,470,48,-30)):   # v8d: все крупнее ~15 %, правые ближе к тексту
+    for cx,cy,hh,rot in ((190,296,64,-14),(796,398,98,16),(842,452,48,-30)):   # v8d: все крупнее ~15 %, правые ближе к тексту
         st=Image.open('cards/flower.png').rotate(rot,resample=Image.BICUBIC,expand=True)
         w=round(st.width*hh*K/st.height); st=st.resize((w,round(hh*K)),Image.LANCZOS)
         st.putalpha(st.getchannel('A').point(lambda v:int(v*0.8)))

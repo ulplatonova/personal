@@ -2,8 +2,16 @@
 # 1) grade: её монтаж как есть + цветокоррекция (белые чистые, интерьер без желтизны, еда сочнее).
 # 2) mysli / rest: те же кадры в том же порядке, склейка на каждом 2-м ударе трека (0,80 / 0,82 с — ближе всего к её темпу 0,67).
 import subprocess,sys,json
-G=("colortemperature=temperature=5800:mix=0.25:pl=1,curves=master='0/0.012 0.2/0.19 0.5/0.505 0.8/0.81 1/0.98',eq=saturation=1.06,"
-   "huesaturation=colors=r:saturation=0.12:strength=2,huesaturation=colors=y:saturation=-0.10:strength=2,unsharp=5:5:0.35")   # v3: ближе к оригиналу, чуть глубже и сочнее (v2 был бледный)
+FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
+TXT={'grade':['мальчик: куплю ей шоколадку,','подниму настроение','мужчина:'],'mysli':['мальчик: не знаю,','чем её удивить','мужчина:'],'rest':['он: тебе что к чаю купить?','я:']}
+FS=46; STEP=48; YC=350   # v4: над головой (не слишком высоко), +20 % к размеру, плотнее строки, минимальная тень
+def ass(key,dur):
+    L=TXT[key]; y0=YC-STEP*(len(L)-1)/2
+    ev=''.join(f'Dialogue: 0,0:00:00.00,0:00:{dur:05.2f},T,,0,0,0,,{{\\an5\\pos(540,{y0+i*STEP:.0f})\\bord0\\shad1\\4c&H000000&\\4a&HB0&\\blur1}}{t}\n' for i,t in enumerate(L))
+    open(f'txt_{key}.ass','w').write(f'''[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: T,InterUGC,{FS},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,60,60,0,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''+ev)
+    return f"ass=txt_{key}.ass:fontsdir={FD}"
+
+G=("colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.008 0.5/0.5 1/0.985',eq=saturation=1.02")   # v3: почти оригинал — чуть меньше желтизны, без контраста и лишней насыщенности
 # (начало плана в её монтаже, начало в исходнике raki/src.mov) — найдено сопоставлением кадров
 HER=[(0,0.03),(1.062,9.76),(1.740,10.44),(2.432,11.77),(3.135,15.43),(3.836,16.70),(4.498,18.53),(5.171,21.77),(5.841,23.17),
      (6.536,24.29),(7.222,26.97),(7.853,29.67),(8.523,31.33),(9.409,33.50),(10.058,34.48),(10.723,38.37),(11.381,43.67),(12.024,45.20),
@@ -14,7 +22,7 @@ OK=[(0,6.67),(9.22,15.44),(15.44,16.71),(16.71,18.48),(18.48,19.43),(19.43,21.70
 T={'mysli':('../raki/m_mysli.wav',2),'rest':('../raki/m_rest.wav',2)}
 def enc(fast): return (['-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p'] if fast else [])+['-r','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
 if sys.argv[1]=='grade':
-    subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i','src2.mov','-vf',f'format=gbrp,{G},format=yuv420p','-map','0:v','-map','0:a',*enc(1),sys.argv[2]],check=True)
+    subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i','src2.mov','-vf',f'format=gbrp,{G},format=yuv420p,{ass("grade",59)}','-map','0:v','-map','0:a',*enc(1),sys.argv[2]],check=True)
 else:
     # v2: сетка = равные отрезки строго по бочке («туц»): По ресторанам 0,822 с, Ты в моих мыслях 0,800 с.
     # Соседние планы из одного дубля не перекрываются (продолжаем с места, где закончился прошлый) — иначе движение повторялось и «мелькало».
@@ -26,12 +34,14 @@ else:
         R=json.load(open('her_src.json')); sa,se=R[i]   # точные начало/конец её куска в исходнике (по кадрам)
         if i==0: sa,se=0.0,2.2      # ведро: она замедляла, у нас обычная скорость
         if i==18: se=47.10
+        if i==1: se=10.34   # v3: без смаза руки в конце
+        if i==2: se=11.15   # v3: без выпада ножницами в камеру (мелькал 2 кадра)
         sp=max(0.5,min(1.0,(se-0.02-sa)/d))   # не хватает до удара — замедляем только этот план
         ins+=['-ss',f'{sa}','-t',f'{d*sp+0.3}','-i','../raki/src.mov']
         fc.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{i}]")
         print(i,sa,round(d,3),round(sp,3))
     m=len(HER); dur=fr/FPS
-    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0[v]")
+    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0,{ass(sys.argv[1],59)}[v]")
     fc.append(f"[{m}:a]atrim={st}:{st+dur},asetpts=PTS-STARTPTS,aresample=48000,loudnorm=I=-11.5:TP=-1.5:LRA=11,afade=t=in:d=0.01,afade=t=out:st={dur-0.8}:d=0.8[a]")
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y',*ins,'-i',mus,'-filter_complex',';'.join(fc),'-map','[v]','-map','[a]',*enc(1),'-t',f'{dur}',sys.argv[2]],check=True)
     print('dur',round(dur,3))

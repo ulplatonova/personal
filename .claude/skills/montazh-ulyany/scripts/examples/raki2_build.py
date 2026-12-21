@@ -19,12 +19,15 @@ HER=[(0,0.03),(1.062,9.76),(1.740,10.44),(2.432,11.77),(3.135,15.43),(3.836,16.7
      (18.031,64.80),(18.698,67.00),(19.369,70.33),(20.039,71.63)]
 OK=[(0,6.67),(9.22,15.44),(15.44,16.71),(16.71,18.48),(18.48,19.43),(19.43,21.70),(21.70,24.27),(24.27,26.12),(26.12,27.90),(27.90,29.60),
     (29.60,38.33),(38.33,50.35),(50.35,69.89),(69.89,71.36),(71.36,77.06),(77.06,81.49),(81.49,133.0),(133.4,138.2)]
-T={'mysli':('../raki/m_mysli.wav',2),'rest':('../raki/m_rest.wav',2)}
+T={'russ':('src2.mov',1),'mysli':('../raki/m_mysli.wav',2),'rest':('../raki/m_rest.wav',2)}
 import os
 # v6 «уник»: Instagram считал варианты одинаковыми рилс. Свой первый кадр и своё кадрирование у каждого.
 UNIQ=os.environ.get('UNIQ')=='1'
-FIRST={'grade':105.80,'rest':98.60}       # Русская — ножницы режут мясо краба; По ресторанам — достаю мясо из клешни
-CROP={'grade':(1.06,0.50),'rest':(1.10,0.46)}   # (зум, центр по высоте)
+FIRST={'russ':105.80,'rest':56.85}       # v7: кардинально разные первые кадры — Русская крупно ножницы режут мясо краба; По ресторанам — я ем
+# v7: внутри тоже чуть перемешано (соседние планы меняются местами), у каждого варианта по-своему; ведро → распаковка → еда сохраняется
+ORDER={'russ':[0,1,2,3,4,5,6,8,7,9,10,11,13,12,14,15,17,16,18,19,21,20,22,25,23,27,24,29,26,28],
+       'rest':[0,1,2,3,4,5,6,7,8,9,11,10,12,14,13,15,16,17,18,20,19,21,22,28,26,24,29,23,27,25]}
+CROP={'russ':(1.06,0.50),'rest':(1.10,0.46)}   # (зум, центр по высоте)
 def crop(k):
     if not UNIQ or k not in CROP: return ''
     z,cy=CROP[k]; return f",crop=iw/{z}:ih/{z}:(iw-iw/{z})/2:(ih-ih/{z})*{cy},scale=1080:1920:flags=lanczos"
@@ -42,10 +45,12 @@ else:
     # v2: сетка = равные отрезки строго по бочке («туц»): По ресторанам 0,822 с, Ты в моих мыслях 0,800 с.
     # Соседние планы из одного дубля не перекрываются (продолжаем с места, где закончился прошлый) — иначе движение повторялось и «мелькало».
     # Если плану не хватает длины до границы дубля — замедляем только его.
-    mode=sys.argv[1]; mus,step=T[sys.argv[1]]; M=json.load(open('../raki/kickgrid.json'))[mus.split('/')[-1]]
+    mode=sys.argv[1]; mus,step=T[sys.argv[1]]
+    M=[h[0] for h in HER]+[20.75] if mode=='russ' else json.load(open('../raki/kickgrid.json'))[mus.split('/')[-1]]   # Русская — её метки битов
     st=M[0]; FPS=60; fr=0; fc=[]; ins=[]; prev=None
-    for i,(oa,sa) in enumerate(HER):
-        f1=round((M[i+1]-st)*FPS); n=f1-fr; fr=f1; d=n/FPS
+    OR=ORDER.get(mode,list(range(len(HER)))) if UNIQ else list(range(len(HER)))
+    for j in range(len(HER)):
+        f1=round((M[j+1]-st)*FPS); n=f1-fr; fr=f1; d=n/FPS; i=OR[j]
         R=json.load(open('her_src.json')); sa,se=R[i]   # точные начало/конец её куска в исходнике (по кадрам)
         if i==0: sa,se=0.0,2.2      # ведро: она замедляла, у нас обычная скорость
         if i==0 and UNIQ and mode in FIRST: sa,se=FIRST[mode],FIRST[mode]+1.2
@@ -54,10 +59,10 @@ else:
         if i==2: se=11.15   # v3: без выпада ножницами в камеру (мелькал 2 кадра)
         sp=max(0.5,min(1.0,(se-0.02-sa)/d))   # не хватает до удара — замедляем только этот план
         ins+=['-ss',f'{sa}','-t',f'{d*sp+0.3}','-i','../raki/src.mov']
-        fc.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{i}]")
+        fc.append(f"[{j}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{j}]")
         print(i,sa,round(d,3),round(sp,3))
     m=len(HER); dur=fr/FPS
-    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0{crop(mode)}{UP},{ass(sys.argv[1],59)}[v]")
-    fc.append(f"[{m}:a]atrim={st}:{st+dur},asetpts=PTS-STARTPTS,aresample=48000,loudnorm=I=-11.5:TP=-1.5:LRA=11,afade=t=in:d=0.01,afade=t=out:st={dur-0.8}:d=0.8[a]")
+    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0{crop(mode)}{UP},{ass('grade' if mode=='russ' else mode,59)}[v]")
+    fc.append(f"[{m}:a]atrim={st}:{st+dur},asetpts=PTS-STARTPTS,aresample=48000,loudnorm=I=-11.5:TP=-1.5:LRA=11,"+("aresample=192000,alimiter=limit=0.84:level=0,aresample=48000," if mode=='russ' else '')+f"afade=t=in:d=0.01,afade=t=out:st={dur-0.8}:d=0.8[a]")
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y',*ins,'-i',mus,'-filter_complex',';'.join(fc),'-map','[v]','-map','[a]',*enc(1),'-t',f'{dur}',sys.argv[2]],check=True)
     print('dur',round(dur,3))

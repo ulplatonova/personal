@@ -4,14 +4,14 @@
 import subprocess,sys,json
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 TXT={'grade':['мальчик: куплю ей шоколадку,','подниму настроение','мужчина:'],'mysli':['мальчик: не знаю,','чем её удивить','мужчина:'],'rest':['он: тебе что к чаю купить?','я:']}
-FS=46; STEP=48; YC=350   # v4: над головой (не слишком высоко), +20 % к размеру, плотнее строки, минимальная тень
+FS=54; STEP=42; YC=350   # v4: над головой (не слишком высоко), +20 % к размеру, плотнее строки, минимальная тень
 def ass(key,dur):
     L=TXT[key]; y0=YC-STEP*(len(L)-1)/2
     ev=''.join(f'Dialogue: 0,0:00:00.00,0:00:{dur:05.2f},T,,0,0,0,,{{\\an5\\pos(540,{y0+i*STEP:.0f})\\bord0\\shad1\\4c&H000000&\\4a&HB0&\\blur1}}{t}\n' for i,t in enumerate(L))
     open(f'txt_{key}.ass','w').write(f'''[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: T,InterUGC,{FS},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,60,60,0,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''+ev)
     return f"ass=txt_{key}.ass:fontsdir={FD}"
 
-G=("colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.008 0.5/0.5 1/0.985',eq=saturation=1.02")   # v3: почти оригинал — чуть меньше желтизны, без контраста и лишней насыщенности
+G=("colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.006 0.25/0.236 0.5/0.478 0.75/0.725 0.9/0.865 1/0.95',eq=saturation=1.02")   # v5: экспозиция и света чуть ниже («засветлено»); v3: почти оригинал — чуть меньше желтизны, без контраста и лишней насыщенности
 # (начало плана в её монтаже, начало в исходнике raki/src.mov) — найдено сопоставлением кадров
 HER=[(0,0.03),(1.062,9.76),(1.740,10.44),(2.432,11.77),(3.135,15.43),(3.836,16.70),(4.498,18.53),(5.171,21.77),(5.841,23.17),
      (6.536,24.29),(7.222,26.97),(7.853,29.67),(8.523,31.33),(9.409,33.50),(10.058,34.48),(10.723,38.37),(11.381,43.67),(12.024,45.20),
@@ -20,9 +20,12 @@ HER=[(0,0.03),(1.062,9.76),(1.740,10.44),(2.432,11.77),(3.135,15.43),(3.836,16.7
 OK=[(0,6.67),(9.22,15.44),(15.44,16.71),(16.71,18.48),(18.48,19.43),(19.43,21.70),(21.70,24.27),(24.27,26.12),(26.12,27.90),(27.90,29.60),
     (29.60,38.33),(38.33,50.35),(50.35,69.89),(69.89,71.36),(71.36,77.06),(77.06,81.49),(81.49,133.0),(133.4,138.2)]
 T={'mysli':('../raki/m_mysli.wav',2),'rest':('../raki/m_rest.wav',2)}
-def enc(fast): return (['-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p'] if fast else [])+['-r','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
+import os
+FIN=os.environ.get('FINAL')=='1'; UP=',scale=2160:3840:flags=lanczos' if FIN else ''   # финал 4K: апскейл до текста, текст рисуется в 4K
+X265=['-c:v','libx265','-preset','slow','-pix_fmt','yuv420p10le','-x265-params','aq-mode=1:psy-rd=4:psy-rdoq=15:deblock=-3,-3:no-sao=1','-b:v','16M','-maxrate','22M','-bufsize','32M','-tag:v','hvc1','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709']
+def enc(fast): return (X265 if FIN else ['-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p'] if fast else [])+['-r','60','-c:a','aac','-b:a','320k' if FIN else '256k','-ar','48000','-movflags','+faststart']
 if sys.argv[1]=='grade':
-    subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i','src2.mov','-vf',f'format=gbrp,{G},format=yuv420p,{ass("grade",59)}','-map','0:v','-map','0:a',*enc(1),sys.argv[2]],check=True)
+    subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i','src2.mov','-vf',f'format=gbrp,{G},format=yuv420p{UP},{ass("grade",59)}','-map','0:v','-map','0:a',*enc(1),sys.argv[2]],check=True)
 else:
     # v2: сетка = равные отрезки строго по бочке («туц»): По ресторанам 0,822 с, Ты в моих мыслях 0,800 с.
     # Соседние планы из одного дубля не перекрываются (продолжаем с места, где закончился прошлый) — иначе движение повторялось и «мелькало».
@@ -41,7 +44,7 @@ else:
         fc.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{i}]")
         print(i,sa,round(d,3),round(sp,3))
     m=len(HER); dur=fr/FPS
-    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0,{ass(sys.argv[1],59)}[v]")
+    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0{UP},{ass(sys.argv[1],59)}[v]")
     fc.append(f"[{m}:a]atrim={st}:{st+dur},asetpts=PTS-STARTPTS,aresample=48000,loudnorm=I=-11.5:TP=-1.5:LRA=11,afade=t=in:d=0.01,afade=t=out:st={dur-0.8}:d=0.8[a]")
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y',*ins,'-i',mus,'-filter_complex',';'.join(fc),'-map','[v]','-map','[a]',*enc(1),'-t',f'{dur}',sys.argv[2]],check=True)
     print('dur',round(dur,3))

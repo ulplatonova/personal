@@ -9,7 +9,9 @@ sys.path.insert(0,'/home/user/personal/.claude/skills/montazh-ulyany/scripts')
 from zoom_segments import zoom_expr
 FPS=60; SP=1.1; OW,OH=1080,1920
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
-END=85.55; M0=2.30
+END=85.55
+M0=2.30
+GAP=(21.40,21.98)   # v6: вырезана пауза «…раков и [пауза] килограмм крабов» (тишина 21,35–22,02)
 GR="colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.006 0.25/0.236 0.5/0.478 0.75/0.725 0.9/0.865 1/0.95',eq=saturation=1.02"  # как «Раки 2» v5 (та же кухня)
 # v3: все окна и рамки строго по склейкам исходника (кадровые метки)
 WIN=[(2.475,7.047,'win','views.jpg'),(7.047,11.125,'win','ins/yuk_raki_me.mp4'),   # v4: кусок «Юколы», где девушка одна ест раков, а я маленькая внизу   # v2: не фоном, а окошком рядом — скрин с просмотрами, потом фрагмент «Юколы» про Раки Оки
@@ -79,7 +81,7 @@ for i,w in enumerate(words):
     ev.append(f"Dialogue: 2,{ts(a)},{e_},Sub,,0,0,0,,{shp}{s}")   # размытая мягкая тень
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END,min([x for x0,x1,_,_ in WIN for x in (x0,x1) if x>a+0.05]+[1e9])))},Sub,,0,0,0,,{pos}{s}")
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
-json.dump({'ticks':TICKS,'s67':S67,'ded':DED,'end':END},open('cues.json','w'))
+json.dump({'gap':GAP,'ticks':TICKS,'s67':S67,'ded':DED,'end':END},open('cues.json','w'))
 # ---------- зумы (время исходника) ----------
 CUTS=[0,2.475,7.047,11.125,15.432,18.554,26.128,27.066,30.094,38.640,40.524,42.020,44.339,45.778,47.852,50.665,51.852,56.371,58.566,60.177,62.519,73.872,75.028,78.075,80.229,81.476,84.108]
 SPEC={0:(1.0,1.08),18.554:(1.0,1.10),   # v4: заметный зум на распаковке
@@ -144,6 +146,6 @@ if __name__=='__main__' and len(sys.argv)>1:
     for j,(a,b,f,x,y) in enumerate(POST):
         fc.append(f"[{k0+j}:v]format=rgba,setpts=PTS-STARTPTS+{a}/TB[p{j}];[{prev}][p{j}]overlay={x}:{y}:enable='between(t,{a},{b-0.0005})':eof_action=pass:format=auto[q{j}]"); prev=f'q{j}'
     fc.append(f"[{prev}]format=yuv420p[zz]")
-    fc.append(f"[zz]ass=subs.ass:fontsdir={FD},setpts=PTS/{SP},fps={FPS}[v]")
+    fc.append(f"[zz]ass=subs.ass:fontsdir={FD},select='not(between(t,{GAP[0]},{GAP[1]}))',setpts=N/{FR}/TB,setpts=PTS/{SP},fps={FPS}[v]")
     cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-shortest',out]
     subprocess.run(cmd,check=True)

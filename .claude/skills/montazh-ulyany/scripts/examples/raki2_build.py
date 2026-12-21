@@ -27,7 +27,7 @@ FIRST={}
 # v9: сильнее перемешано, видео отличаются друг от друга. Русская — начинается с открывания крышки (план 4),
 # По ресторанам — с кадра, где я ем с повёрнутой головой (72,45 с). Перчатки и ножницы (1–3) — в середину.
 # Дробное число = доп. план из исходника с этого места. Внутри одного дубля порядок всегда прямой.
-ORDER={'russ':[4,5,6,7,8,9,10,15,16,17,18,19,1,2,3,11,12,13,14,22,20,21,23,24,25,26,27,29,28,75.10],
+ORDER={'russ':[4,5,6,7,8,9,10,15,16,17,18,19,1,11,12,13,14,22,20,21,23,24,25,26,27,29,28,75.10],
        'rest':[72.45,23,24,25,26,27,9,10,1,2,3,4,5,6,7,8,11,12,13,14,20,21,22,15,16,17,18,19,28,29]}
 CROP={'russ':(1.06,0.50),'rest':(1.10,0.46)}   # (зум, центр по высоте)
 def crop(k):
@@ -49,10 +49,12 @@ else:
     # Если плану не хватает длины до границы дубля — замедляем только его.
     mode=sys.argv[1]; mus,step=T[sys.argv[1]]
     KG=json.load(open('russ_kick.json')) if mode=='russ' else None
-    M=[KG['phase']+k*KG['P'] for k in range(len(HER)+1)] if mode=='russ' else json.load(open('../raki/kickgrid.json'))[mus.split('/')[-1]]   # v8: Русская — тоже равные отрезки строго по бочке (0,677 с), музыка с первого удара
+    NP=len(ORDER[mode]) if (UNIQ and mode in ORDER) else len(HER)
+    M=[KG['phase']+k*KG['P'] for k in range(NP+1)] if mode=='russ' else json.load(open('../raki/kickgrid.json'))[mus.split('/')[-1]]   # v8: Русская — тоже равные отрезки строго по бочке (0,677 с), музыка с первого удара
     st=M[0]; FPS=60; fr=0; fc=[]; ins=[]; prev=None
     OR=ORDER.get(mode,list(range(len(HER)))) if UNIQ else list(range(len(HER)))
-    for j in range(len(HER)):
+    NP=len(OR)
+    for j in range(NP):
         f1=round((M[j+1]-st)*FPS); n=f1-fr; fr=f1; d=n/FPS; i=OR[j]
         R=json.load(open('her_src.json'))
         if isinstance(i,float): sa,se=i,i+1.2; i=-1
@@ -66,7 +68,7 @@ else:
         ins+=['-ss',f'{sa}','-t',f'{d*sp+0.3}','-i','../raki/src.mov']
         fc.append(f"[{j}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{j}]")
         print(i,sa,round(d,3),round(sp,3))
-    m=len(HER); dur=fr/FPS
+    m=NP; dur=fr/FPS
     fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0{crop(mode)}{UP},{ass('grade' if mode=='russ' else mode,59)}[v]")
     fc.append(f"[{m}:a]atrim={st}:{st+dur},asetpts=PTS-STARTPTS,aresample=48000,loudnorm=I=-11.5:TP=-1.5:LRA=11,"+("aresample=192000,alimiter=limit=0.84:level=0,aresample=48000," if mode=='russ' else '')+f"afade=t=in:d=0.01,afade=t=out:st={dur-0.8}:d=0.8[a]")
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y',*ins,'-i',mus,'-filter_complex',';'.join(fc),'-map','[v]','-map','[a]',*enc(1),'-t',f'{dur}',sys.argv[2]],check=True)

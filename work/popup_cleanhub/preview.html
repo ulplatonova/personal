@@ -1,0 +1,87 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Превью поп-апа</title><style>body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#333}main{max-width:720px;margin:0 auto;padding:40px 16px}</style></head>
+<body><main><h1>Превью поп-апа</h1><p>Откройте этот файл в браузере: поп-ап появится сразу. Это только для просмотра — на сайт вставляется файл <b>popup.html</b>.</p>
+<p><a href="javascript:chPopupOpen()">Открыть ещё раз</a></p></main>
+<script>window.CH_POPUP_PREVIEW=true;</script>
+<!-- Поп-ап «Подарочный сертификат» для cleanhub24.ru — вставить целиком в блок T123 (HTML-код) -->
+<!-- ===== НАСТРОЙКИ: меняйте только здесь ===== -->
+<script>
+window.CH_POPUP = {
+  link: "https://cleanhub24.ru/certificate#",   // куда ведут кнопки (калькулятор)
+  delaySec: 0,          // через сколько секунд показать (0 — сразу)
+  exitIntent: true,      // на компьютере показать, когда курсор уходит к закрытию вкладки
+  repeatDays: 0,         // не показывать повторно столько дней после закрытия (0 — показывать каждый раз)
+  hideOnPaths: []  // на этих страницах поп-ап не показывать
+};
+</script>
+<!-- ============================================ -->
+<style>
+  .chp{--chp-accent:#1f6feb;--chp-accent-text:#fff;--chp-bg:#fff;--chp-text:#16181d;--chp-muted:#5f6672;--chp-radius:20px;
+    position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;
+    background:rgba(16,18,24,.55);font-family:'TildaSans',Arial,sans-serif;opacity:0;transition:opacity .25s ease}
+  .chp.chp--open{display:flex}
+  .chp.chp--visible{opacity:1}
+  .chp__box{position:relative;width:100%;max-width:440px;background:var(--chp-bg);color:var(--chp-text);border-radius:var(--chp-radius);
+    padding:36px 28px 26px;box-shadow:0 24px 60px rgba(0,0,0,.25);text-align:center;transform:translateY(14px);transition:transform .25s ease}
+  .chp--visible .chp__box{transform:none}
+  .chp__close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:transparent;cursor:pointer;border-radius:50%;
+    color:var(--chp-muted);font-size:28px;line-height:40px}
+  .chp__close:hover{background:rgba(0,0,0,.05)}
+  .chp__icon{font-size:44px;line-height:1;margin-bottom:14px}
+  .chp__title{margin:0 0 10px;font-size:26px;line-height:1.2;font-weight:700}
+  .chp__text{margin:0 0 24px;font-size:16px;line-height:1.5;color:var(--chp-muted)}
+  .chp__btn{display:block;width:100%;box-sizing:border-box;padding:15px 20px;border-radius:12px;font-size:16px;font-weight:600;
+    text-decoration:none;transition:filter .15s,background .15s}
+  .chp__btn--main{background:var(--chp-accent);color:var(--chp-accent-text)}
+  .chp__btn--main:hover{filter:brightness(1.08)}
+  .chp__btn--second{margin-top:10px;background:transparent;color:var(--chp-accent);border:1.5px solid var(--chp-accent)}
+  .chp__btn--second:hover{background:rgba(31,111,235,.06)}
+  .chp__later{margin-top:14px;border:0;background:none;color:var(--chp-muted);font-size:14px;cursor:pointer;text-decoration:underline}
+  @media (max-width:480px){.chp__box{padding:32px 20px 20px}.chp__title{font-size:22px}}
+</style>
+
+<div class="chp" id="chPopup" role="dialog" aria-modal="true" aria-labelledby="chpTitle" aria-hidden="true">
+  <div class="chp__box">
+    <button class="chp__close" type="button" aria-label="Закрыть">&times;</button>
+    <div class="chp__icon" aria-hidden="true">🎁</div>
+    <h2 class="chp__title" id="chpTitle">Подарите чистоту</h2>
+    <p class="chp__text">Подарочный сертификат на уборку — подарок, который точно пригодится. Рассчитайте сумму за минуту.</p>
+    <a class="chp__btn chp__btn--main" data-chp-link href="https://cleanhub24.ru/certificate#">Рассчитать сертификат</a>
+    <a class="chp__btn chp__btn--second" data-chp-link href="https://cleanhub24.ru/certificate#">Выбрать уборку</a>
+    <button class="chp__later" type="button">Не сейчас</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cfg=window.CH_POPUP||{}, el=document.getElementById('chPopup'); if(!el) return;
+  var KEY='chPopupClosedAt', shown=false, lastFocus=null;
+  var path=location.pathname.replace(/\/+$/,'')||'/';
+  if((cfg.hideOnPaths||[]).some(function(p){return path===p.replace(/\/+$/,'');})) return;
+  try{var t=+localStorage.getItem(KEY); if(cfg.repeatDays>0&&t&&Date.now()-t<cfg.repeatDays*864e5) return;}catch(e){}
+  [].forEach.call(el.querySelectorAll('[data-chp-link]'),function(a){a.href=cfg.link||a.href;a.addEventListener('click',function(){remember();});});
+  function remember(){try{localStorage.setItem(KEY,Date.now());}catch(e){}}
+  function open(manual){ if(shown&&manual!==true) return; shown=true; lastFocus=document.activeElement;
+    el.classList.add('chp--open'); el.setAttribute('aria-hidden','false');
+    requestAnimationFrame(function(){el.classList.add('chp--visible');});
+    el.querySelector('.chp__btn--main').focus({preventScroll:true});
+    document.addEventListener('keydown',onKey); }
+  function close(){ remember(); el.classList.remove('chp--visible'); el.setAttribute('aria-hidden','true');
+    setTimeout(function(){el.classList.remove('chp--open');},250);
+    document.removeEventListener('keydown',onKey); if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
+  function onKey(e){ if(e.key==='Escape') close();
+    if(e.key==='Tab'){var f=el.querySelectorAll('a,button'),a=f[0],b=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}
+      else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}}
+  el.querySelector('.chp__close').addEventListener('click',close);
+  el.querySelector('.chp__later').addEventListener('click',close);
+  el.addEventListener('click',function(e){if(e.target===el) close();});
+  window.chPopupOpen=function(){open(true);};  // можно открыть вручную: ссылка href="javascript:chPopupOpen()"
+  setTimeout(open,(cfg.delaySec||0)*1000);
+  if(cfg.exitIntent&&window.matchMedia('(pointer:fine)').matches){
+    document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<=0) open();});
+  }
+})();
+</script>
+
+</body></html>

@@ -2,8 +2,8 @@
 # 1) grade: её монтаж как есть + цветокоррекция (белые чистые, интерьер без желтизны, еда сочнее).
 # 2) mysli / rest: те же кадры в том же порядке, склейка на каждом 2-м ударе трека (0,80 / 0,82 с — ближе всего к её темпу 0,67).
 import subprocess,sys,json
-G=("colorchannelmixer=rr=0.985:gg=1.0:bb=1.045,curves=master='0/0 0.25/0.26 0.5/0.53 0.75/0.775 1/0.99',"
-   "huesaturation=colors=y:saturation=-0.45:strength=2,huesaturation=colors=r:saturation=0.25:strength=2,unsharp=5:5:0.3")
+G=("colortemperature=temperature=5800:mix=0.25:pl=1,curves=master='0/0.012 0.2/0.19 0.5/0.505 0.8/0.81 1/0.98',eq=saturation=1.06,"
+   "huesaturation=colors=r:saturation=0.12:strength=2,huesaturation=colors=y:saturation=-0.10:strength=2,unsharp=5:5:0.35")   # v3: ближе к оригиналу, чуть глубже и сочнее (v2 был бледный)
 # (начало плана в её монтаже, начало в исходнике raki/src.mov) — найдено сопоставлением кадров
 HER=[(0,0.03),(1.062,9.76),(1.740,10.44),(2.432,11.77),(3.135,15.43),(3.836,16.70),(4.498,18.53),(5.171,21.77),(5.841,23.17),
      (6.536,24.29),(7.222,26.97),(7.853,29.67),(8.523,31.33),(9.409,33.50),(10.058,34.48),(10.723,38.37),(11.381,43.67),(12.024,45.20),
@@ -16,11 +16,17 @@ def enc(fast): return (['-c:v','libx264','-preset','medium','-crf','17','-pix_fm
 if sys.argv[1]=='grade':
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i','src2.mov','-vf',f'format=gbrp,{G},format=yuv420p','-map','0:v','-map','0:a',*enc(1),sys.argv[2]],check=True)
 else:
-    mus,step=T[sys.argv[1]]; B=json.load(open('../raki/beats.json'))[mus.split('/')[-1]]
-    M=B[::step]; st=M[0]; FPS=60; fr=0; fc=[]; ins=[]
+    # v2: сетка = равные отрезки строго по бочке («туц»): По ресторанам 0,822 с, Ты в моих мыслях 0,800 с.
+    # Соседние планы из одного дубля не перекрываются (продолжаем с места, где закончился прошлый) — иначе движение повторялось и «мелькало».
+    # Если плану не хватает длины до границы дубля — замедляем только его.
+    mus,step=T[sys.argv[1]]; M=json.load(open('../raki/kickgrid.json'))[mus.split('/')[-1]]
+    st=M[0]; FPS=60; fr=0; fc=[]; ins=[]; prev=None
     for i,(oa,sa) in enumerate(HER):
         f1=round((M[i+1]-st)*FPS); n=f1-fr; fr=f1; d=n/FPS
-        a0,end=[(a,b) for a,b in OK if a<=sa+0.03<b][0]; sa=max(sa,a0+0.02); sp=min(1.0,(end-0.03-sa)/d)   # если план короче доли — лёгкий слоумо
+        R=json.load(open('her_src.json')); sa,se=R[i]   # точные начало/конец её куска в исходнике (по кадрам)
+        if i==0: sa,se=0.0,2.2      # ведро: она замедляла, у нас обычная скорость
+        if i==18: se=47.10
+        sp=max(0.5,min(1.0,(se-0.02-sa)/d))   # не хватает до удара — замедляем только этот план
         ins+=['-ss',f'{sa}','-t',f'{d*sp+0.3}','-i','../raki/src.mov']
         fc.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{i}]")
         print(i,sa,round(d,3),round(sp,3))

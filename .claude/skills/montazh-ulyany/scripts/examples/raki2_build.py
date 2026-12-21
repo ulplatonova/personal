@@ -1,0 +1,31 @@
+# «Раки 2» (21.12.2026). Ульяна смонтировала сама под «Русскую»: склейка на КАЖДОЙ метке бита (~0,67 с), порядок — ведро → распаковка → еда.
+# 1) grade: её монтаж как есть + цветокоррекция (белые чистые, интерьер без желтизны, еда сочнее).
+# 2) mysli / rest: те же кадры в том же порядке, склейка на каждом 2-м ударе трека (0,80 / 0,82 с — ближе всего к её темпу 0,67).
+import subprocess,sys,json
+G=("colorchannelmixer=rr=0.985:gg=1.0:bb=1.045,curves=master='0/0 0.25/0.26 0.5/0.53 0.75/0.775 1/0.99',"
+   "huesaturation=colors=y:saturation=-0.45:strength=2,huesaturation=colors=r:saturation=0.25:strength=2,unsharp=5:5:0.3")
+# (начало плана в её монтаже, начало в исходнике raki/src.mov) — найдено сопоставлением кадров
+HER=[(0,0.03),(1.062,9.76),(1.740,10.44),(2.432,11.77),(3.135,15.43),(3.836,16.70),(4.498,18.53),(5.171,21.77),(5.841,23.17),
+     (6.536,24.29),(7.222,26.97),(7.853,29.67),(8.523,31.33),(9.409,33.50),(10.058,34.48),(10.723,38.37),(11.381,43.67),(12.024,45.20),
+     (12.756,46.60),(13.458,49.07),(14.101,92.73),(14.697,128.40),(15.448,134.97),(16.090,52.73),(16.745,54.80),(17.391,59.83),
+     (18.031,64.80),(18.698,67.00),(19.369,70.33),(20.039,71.63)]
+OK=[(0,6.67),(9.22,15.44),(15.44,16.71),(16.71,18.48),(18.48,19.43),(19.43,21.70),(21.70,24.27),(24.27,26.12),(26.12,27.90),(27.90,29.60),
+    (29.60,38.33),(38.33,50.35),(50.35,69.89),(69.89,71.36),(71.36,77.06),(77.06,81.49),(81.49,133.0),(133.4,138.2)]
+T={'mysli':('../raki/m_mysli.wav',2),'rest':('../raki/m_rest.wav',2)}
+def enc(fast): return (['-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p'] if fast else [])+['-r','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
+if sys.argv[1]=='grade':
+    subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i','src2.mov','-vf',f'format=gbrp,{G},format=yuv420p','-map','0:v','-map','0:a',*enc(1),sys.argv[2]],check=True)
+else:
+    mus,step=T[sys.argv[1]]; B=json.load(open('../raki/beats.json'))[mus.split('/')[-1]]
+    M=B[::step]; st=M[0]; FPS=60; fr=0; fc=[]; ins=[]
+    for i,(oa,sa) in enumerate(HER):
+        f1=round((M[i+1]-st)*FPS); n=f1-fr; fr=f1; d=n/FPS
+        a0,end=[(a,b) for a,b in OK if a<=sa+0.03<b][0]; sa=max(sa,a0+0.02); sp=min(1.0,(end-0.03-sa)/d)   # если план короче доли — лёгкий слоумо
+        ins+=['-ss',f'{sa}','-t',f'{d*sp+0.3}','-i','../raki/src.mov']
+        fc.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp:.4f},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=gbrp,{G},format=yuv420p,setsar=1[c{i}]")
+        print(i,sa,round(d,3),round(sp,3))
+    m=len(HER); dur=fr/FPS
+    fc.append(''.join(f'[c{i}]' for i in range(m))+f"concat=n={m}:v=1:a=0[v]")
+    fc.append(f"[{m}:a]atrim={st}:{st+dur},asetpts=PTS-STARTPTS,aresample=48000,loudnorm=I=-11.5:TP=-1.5:LRA=11,afade=t=in:d=0.01,afade=t=out:st={dur-0.8}:d=0.8[a]")
+    subprocess.run(['ffmpeg','-nostdin','-v','error','-y',*ins,'-i',mus,'-filter_complex',';'.join(fc),'-map','[v]','-map','[a]',*enc(1),'-t',f'{dur}',sys.argv[2]],check=True)
+    print('dur',round(dur,3))

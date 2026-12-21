@@ -137,7 +137,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     for a,b,f,x,y in POST: cmd+=(['-loop','1','-framerate','60','-i',f] if f.endswith('.png') else ['-i',f])
     FR=FPS*SP; Z=zoom_expr(SEG).replace('it',f'(in/{FR})')
     X0=f"(W/2-W/2/({Z}))"; Y0=f"(H*0.40-H*0.40/({Z}))"; X1=f"(W/2+W/2/({Z}))"; Y2=f"(H*0.40+H*0.60/({Z}))"
-    fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},hue=s=0.5:enable='between(t,62.519,78.075)',format=yuv420p,setsar=1[s0]"]   # v5: смешной кусок (рыбки) — приглушённый цвет
+    fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},hue=s=0.5:enable='between(t,62.519,73.872)',format=yuv420p,setsar=1[s0]"]   # v5: смешной кусок (рыбки) — приглушённый цвет
     for i,(a,b,k,w) in enumerate(WIN):
         fc.append(f"[{2+i}:v]setpts=PTS-STARTPTS+{a}/TB[c{i}];[s{i}][c{i}]overlay=0:0:enable='between(t,{a},{b-0.0005})':eof_action=pass[s{i+1}]")
     n=len(WIN)

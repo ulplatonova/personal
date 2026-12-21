@@ -8,7 +8,11 @@ CHAIN='aresample=48000,highpass=f=80,equalizer=f=220:t=q:w=1:g=-3,equalizer=f=50
 MUS='../chehol1/mus/sep/htdemucs/sunshine/no_vocals.wav'; MOFF=1.35   # v4: лёгкая фоновая Sunshine (минус)
 ins=['-i','source.mov','-i','dl/s67.mp4','-ss',str(MOFF),'-i',MUS]+sum([['-i',TICK] for _ in C['ticks']],[])
 a67,b67=C['s67']; t67=int(sh(a67)/SP*1000); L67=(b67-a67)/SP; 
-fc=[f"[0:a]atrim=0:{END},aselect='not(between(t,{G0},{G1}))',asetpts=N/SR/TB,apad=pad_dur=2,{CHAIN},volume=2.6dB,atrim=0:{END-(G1-G0)},atempo={SP},apad=whole_dur={dur},afade=t=out:st={dur-0.05}:d=0.05,aformat=channel_layouts=stereo[v]",
+# v7: глушим невнятные голоса на фоне
+MUTE=[(38.85,40.5),(56.1,56.85),(59.75,60.5)]
+def _g(a,b,r=0.06): return f"clip(min((t-{a-r})/{r},({b+r}-t)/{r}),0,1)"
+DUCK="volume='1-0.97*("+'+'.join(_g(a,b) for a,b in MUTE)+")':eval=frame"
+fc=[f"[0:a]atrim=0:{END},{DUCK},aselect='not(between(t,{G0},{G1}))',asetpts=N/SR/TB,apad=pad_dur=2,{CHAIN},volume=2.6dB,atrim=0:{END-(G1-G0)},atempo={SP},apad=whole_dur={dur},afade=t=out:st={dur-0.05}:d=0.05,aformat=channel_layouts=stereo[v]",
     f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-90dB,atrim=0:{L67:.4f},afade=t=out:st={L67-0.012:.4f}:d=0.012,adelay={t67}|{t67}[s]",
     f"[2:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-23dB,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-2.0}:d=2.0[d]",
     *[f"[{3+j}:a]aresample=48000,aformat=channel_layouts=stereo,volume=-24dB,adelay={int(sh(t)/SP*1000)}|{int(sh(t)/SP*1000)}[t{j}]" for j,t in enumerate(C['ticks'])],

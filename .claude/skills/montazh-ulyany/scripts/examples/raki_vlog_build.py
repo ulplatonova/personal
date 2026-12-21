@@ -9,17 +9,24 @@ sys.path.insert(0,'/home/user/personal/.claude/skills/montazh-ulyany/scripts')
 from zoom_segments import zoom_expr
 FPS=60; SP=1.1; OW,OH=1080,1920
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
-END=85.40; M0=2.30
+END=85.55; M0=2.30
 GR="colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.006 0.25/0.236 0.5/0.478 0.75/0.725 0.9/0.865 1/0.95',eq=saturation=1.02"  # как «Раки 2» v5 (та же кухня)
-WIN=[(2.44,7.12,'win','views.jpg'),(7.12,11.12,'win','../Юкола_финал_4K.mp4'),   # v2: не фоном, а окошком рядом — скрин с просмотрами, потом фрагмент «Юколы» про Раки Оки
-     (11.12,15.30,'card','msg.png'),
-     (15.42,18.30,'white',0.65),(83.38,END,'white',0.65)]
-TICKS=[2.44,11.12]; S67=40.80
+# v3: все окна и рамки строго по склейкам исходника (кадровые метки)
+WIN=[(2.475,7.047,'win','views.jpg'),(7.047,11.125,'win','ins/yuk_raki.mp4'),   # v3: в окошке — девушка, которая одна ест раков   # v2: не фоном, а окошком рядом — скрин с просмотрами, потом фрагмент «Юколы» про Раки Оки
+     (11.125,15.432,'card','msg.png'),
+     (15.432,18.554,'white',0.65),(84.108,END,'white',0.65)]   # v3: рамки не захватывают соседние планы
+# поверх после зума: (с, по, файл, x, y) — мемы и вставка с дедом
+POST=[(26.74,30.094,'ins/corgi.mov',240,1050),          # «почти, это голова отошла» + смех — корги с загрузкой на лбу
+      (55.66,57.67,'ins/ded_full.mp4',0,0),             # после «о-о-о» — дед орёт, на весь экран, чёрные поля
+      (71.24,73.872,'ins/dog_plate.png',60,1000)]        # «я тебя подкармливаю» — собачка с тарелкой
+TICKS=[2.475,11.125,26.74,71.24]; S67=(40.524,42.020)   # «67» ровно на махании клешнями, обрыв на склейке
+DED=(55.66,57.67)
 # ---------- субтитры ----------
 W=json.load(open('words.json'))
-SKIP=[(33.0,36.9),(38.9,40.5),(51.0,75.0),(85.0,99)]   # невнятное/галлюцинации распознавания; 51–75 берём из large-v3 ниже
+SKIP=[(25.0,26.2),(33.0,36.9),(55.6,57.7),(38.9,40.5),(51.0,75.0),(85.0,99)]   # невнятное/галлюцинации распознавания; 51–75 берём из large-v3 ниже
 words=[w for w in W if not any(a<=w['s']<b for a,b in SKIP)]
-P2=[(51.20,'знаешь,'),(51.75,'немножко'),(52.35,'накручиваешь'),(53.10,'и'),(53.35,'он'),(53.60,'должен…'),(54.98,'о-о-о!'),(56.26,'есть?'),
+P2=[(34.84,'почему'),(35.25,'я'),(35.40,'раньше'),(35.85,'это'),(36.10,'не'),(36.30,'ела?'),
+    (51.90,'знаешь,'),(52.40,'немножко'),(52.95,'накручиваешь'),(53.70,'и'),(53.90,'он'),(54.15,'должен'),(54.98,'о-о-о!'),
     (62.48,'будешь'),(62.95,'ещё?'),(63.54,'это'),(63.85,'еда'),(64.20,'моя.'),(66.74,'ну'),(66.95,'ладно,'),(67.45,'чего'),(67.85,'ты?'),
     (68.52,'я'),(68.70,'тебя'),(69.00,'не'),(69.20,'обделяю'),(69.75,'так'),(70.00,'сильно.'),(71.24,'я'),(71.45,'тебя'),(71.80,'подкармливаю'),(72.70,'тоже.')]
 for i,(t,s) in enumerate(P2):
@@ -29,7 +36,7 @@ words.sort(key=lambda w:w['s'])
 FIX={'Оки.':'оки.','раки':'раки'}
 out=[]
 for w in words:
-    w=dict(w); w['w']=FIX.get(w['w'],w['w'])
+    w=dict(w); w['w']=FIX.get(w['w'],w['w']).replace('…','').replace('...','')
     if out and out[-1].get('glue'):
         p=out.pop(); w['w']=p['w']+' '+w['w']; w['s']=p['s']
     if w['e']-w['s']<0.2 and len(w['w'].strip('.,?!…'))<=2: w['glue']=1
@@ -55,22 +62,34 @@ for i,w in enumerate(words):
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
     kind=next((k for x,y,k,_ in WIN if x<=a<y),None)
     if kind=='win': pos=f'{{\\an5\\pos(720,420){SH}}}'
+    elif kind=='card': pos=f'{{\\an5\\pos(700,1470){SH}}}'   # v3: на этом плане субтитры на столе, правее
     elif kind=='bg': pos=f'{{\\an5\\pos(700,1330){SH}}}'
     elif kind=='white': pos=f'{{\\an5\\pos(540,615)\\fs44{SH}}}'
     else: pos=f'{{\\an5\\pos(540,420){SH}}}'
-    ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END))},Sub,,0,0,0,,{pos}{s}")
+    ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END,DED[0] if a<DED[0] else 1e9))},Sub,,0,0,0,,{pos}{s}")
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
-json.dump({'ticks':TICKS,'s67':S67,'end':END},open('cues.json','w'))
+json.dump({'ticks':TICKS,'s67':S67,'ded':DED,'end':END},open('cues.json','w'))
 # ---------- зумы (время исходника) ----------
-SEG=[(0,2.44,1.0,1.08),                       # «посмотрите на это» — активный наезд
-     (15.30,15.42,1.0,1.0),(18.30,18.76,1.0,1.0),
-     (18.76,21.12,1.11,1.11),                 # резкий: «тут целый килограмм раков»
-     (21.12,25.06,1.0,1.04),
-     (25.06,26.13,1.12,1.12),                 # резкий: «вау!»
-     (26.13,27.07,1.0,1.03),(27.07,30.00,1.0,1.03),
-     (30.00,31.50,1.11,1.11),                 # резкий: «впервые пробую рака»
-     (31.50,38.64,1.0,1.04),(38.64,42.02,1.0,1.03),(42.02,44.34,1.0,1.03),(44.34,50.67,1.0,1.04),(50.67,58.57,1.0,1.04),
-     (58.57,80.23,1.0,1.05),(80.23,81.48,1.0,1.02),(81.48,83.38,1.0,1.03)]
+CUTS=[0,2.475,7.047,11.125,15.432,18.554,26.128,27.066,30.094,38.640,40.524,42.020,44.339,45.778,47.852,50.665,51.852,56.371,58.566,60.177,62.519,73.872,75.028,78.075,80.229,81.476,84.108]
+SPEC={0:(1.0,1.08),                      # «посмотрите на это» — активный наезд
+      11.125:(1.0,1.0),15.432:(1.0,1.0),  # скрин над головой / белая рамка — без зума
+      84.108:(1.0,1.0)}
+SEG=[]
+for i,a in enumerate(CUTS):
+    b=CUTS[i+1] if i+1<len(CUTS) else END+1
+    z0,z1=SPEC.get(a,(1.0,1.04))          # v3: на 2-м и 3-м плане тоже плавный зум; после рамки резкого зума нет
+    SEG.append((a,b,z0,z1))
+def put(a,b,z):                           # резкий акцент на фразу (в пределах плана)
+    global SEG; out=[]
+    for x,y,z0,z1 in SEG:
+        if y<=a or x>=b: out.append((x,y,z0,z1)); continue
+        if x<a: out.append((x,a,z0,z0+(z1-z0)*(a-x)/(y-x)))
+        out.append((max(a,x),min(b,y),z,z))
+        if y>b: out.append((b,y,z0+(z1-z0)*(b-x)/(y-x),z1))
+    SEG=out
+put(25.06,26.128,1.12)                    # «вау!»
+put(30.094,31.50,1.11)                    # «впервые пробую рака» (с начала плана, не через склейку)
+put(55.66,57.67,1.0)                      # дед на весь экран
 CUT_X,CUT_Y=-20,960
 def comp(i,a,b,kind,what):
     fn=f'cp/cp{i}.mp4'; os.makedirs('cp',exist_ok=True)
@@ -81,12 +100,12 @@ def comp(i,a,b,kind,what):
         fc=f"[0:v]fps=60,scale={w}:{h}:flags=lanczos,format=yuv444p,{GR},pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=#FAF8F5,format=yuv420p[v]"
     elif kind=='card':
         ins=src+['-loop','1','-i',what]
-        fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR}[base];[1:v]format=rgba,scale=960:-1:flags=lanczos[cd];"
-            f"[base][cd]overlay=(W-w)/2:1060:shortest=1,format=yuv420p[v]")
+        fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR}[base];[1:v]format=rgba,scale=860:-1:flags=lanczos[cd];"
+            f"[base][cd]overlay=(W-w)/2:262:shortest=1,format=yuv420p[v]")
     elif kind=='win':
         WW,WH=300,540; WX,WY=48,270   # окошко слева над плечом (справа задевало голову), скруглённые углы
         if what.endswith('.jpg'): ins=src+['-loop','1','-framerate','60','-i',what]
-        else: ins=src+['-ss','4.45','-an','-i',what]   # «Юкола»: кусок про раки Раки Оки
+        else: ins=src+['-an','-i',what]
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},format=yuva444p[base];"
             f"[1:v]fps=60,scale={WW}:{WH}:force_original_aspect_ratio=increase:flags=lanczos,crop={WW}:{WH},format=yuva444p,"
             f"geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*lte(hypot(max(0,max(28-X,X-{WW-29})),max(0,max(28-Y,Y-{WH-29}))),28)'[w];"
@@ -102,6 +121,7 @@ if __name__=='__main__' and len(sys.argv)>1:
     CPS=[comp(i,*p) for i,p in enumerate(WIN)]
     cmd=['ffmpeg','-nostdin','-v','error','-y','-i',f'mix_{SP}.wav','-i','source.mov']
     for c in CPS: cmd+=['-i',c]
+    for a,b,f,x,y in POST: cmd+=(['-loop','1','-framerate','60','-i',f] if f.endswith('.png') else ['-i',f])
     FR=FPS*SP; Z=zoom_expr(SEG).replace('it',f'(in/{FR})')
     X0=f"(W/2-W/2/({Z}))"; Y0=f"(H*0.40-H*0.40/({Z}))"; X1=f"(W/2+W/2/({Z}))"; Y2=f"(H*0.40+H*0.60/({Z}))"
     fc=[f"[1:v]trim=end={END},setpts=PTS-STARTPTS,fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},format=yuv420p,setsar=1[s0]"]
@@ -109,6 +129,10 @@ if __name__=='__main__' and len(sys.argv)>1:
         fc.append(f"[{2+i}:v]setpts=PTS-STARTPTS+{a}/TB[c{i}];[s{i}][c{i}]overlay=0:0:enable='between(t,{a},{b-0.0005})':eof_action=pass[s{i+1}]")
     n=len(WIN)
     fc.append(f"[s{n}]fps={FR},format=yuv444p,perspective=x0='{X0}':y0='{Y0}':x1='{X1}':y1='{Y0}':x2='{X0}':y2='{Y2}':x3='{X1}':y3='{Y2}':interpolation=cubic:eval=frame,format=yuv420p[z]")
-    fc.append(f"[z]ass=subs.ass:fontsdir={FD},setpts=PTS/{SP},fps={FPS}[v]")
+    k0=2+n; prev='z'
+    for j,(a,b,f,x,y) in enumerate(POST):
+        fc.append(f"[{k0+j}:v]format=rgba,setpts=PTS-STARTPTS+{a}/TB[p{j}];[{prev}][p{j}]overlay={x}:{y}:enable='between(t,{a},{b-0.0005})':eof_action=pass:format=auto[q{j}]"); prev=f'q{j}'
+    fc.append(f"[{prev}]format=yuv420p[zz]")
+    fc.append(f"[zz]ass=subs.ass:fontsdir={FD},setpts=PTS/{SP},fps={FPS}[v]")
     cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-shortest',out]
     subprocess.run(cmd,check=True)

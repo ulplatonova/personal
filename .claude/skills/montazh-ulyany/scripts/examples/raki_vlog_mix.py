@@ -16,7 +16,7 @@ SPK='min(1,'+'+'.join(f'clip(min((t-{a-0.5:.3f})/0.45,({b+0.7:.3f}-t)/0.6),0,1)'
 MV=f"volume='{HI:.4f}-{HI-LO:.4f}*{SPK}':eval=frame"
 TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'
 CHAIN='aresample=48000,highpass=f=80,afftdn=nr=10:nf=-55:tn=1,equalizer=f=220:t=q:w=1:g=-3,equalizer=f=500:t=q:w=1.2:g=-1.5,equalizer=f=2400:t=q:w=1:g=3,equalizer=f=4500:t=q:w=0.9:g=9,highshelf=f=7000:g=3,aexciter=amount=1.5:drive=5:freq=3500:ceil=14000:blend=0,deesser=i=0.5:m=0.5:f=0.5,acompressor=threshold=-24dB:ratio=2.5:attack=5:release=150:makeup=2,loudnorm=I=-11:TP=-1.5:LRA=7'
-MUS='../chehol1/mus/sep/htdemucs/sunshine/no_vocals.wav'; MOFF=1.35   # v4: лёгкая фоновая Sunshine (минус)
+MUS='../music/daynight/bed.wav'; MOFF=0.8   # v20: «Day 'n' Nite» — минус + слова тише на 9 дБ (было: Sunshine минус)
 ins=['-i','source.mov','-i','dl/s67.mp4','-ss',str(MOFF),'-i',MUS]+sum([['-i',TICK] for _ in C['ticks']],[])
 a67,b67=C['s67']; t67=int(OT(a67)*1000); L67=(b67-a67)/SP; 
 # v7: глушим невнятные голоса на фоне

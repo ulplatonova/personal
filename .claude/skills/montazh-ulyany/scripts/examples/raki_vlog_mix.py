@@ -11,7 +11,7 @@ sp=sorted((OT(a),OT(b)) for a,b in C['speech']); M=[]
 for a,b in sp:
     if M and a-M[-1][1]<1.5: M[-1][1]=max(M[-1][1],b)
     else: M.append([a,b])
-LO,HI=10**(-23/20),10**(-15/20)
+LO,HI=10**(-23/20),10**(-11/20)   # v13: в паузах ещё громче (было −15)
 SPK='min(1,'+'+'.join(f'clip(min((t-{a-0.5:.3f})/0.45,({b+0.7:.3f}-t)/0.6),0,1)' for a,b in M)+')'
 MV=f"volume='{HI:.4f}-{HI-LO:.4f}*{SPK}':eval=frame"
 TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'

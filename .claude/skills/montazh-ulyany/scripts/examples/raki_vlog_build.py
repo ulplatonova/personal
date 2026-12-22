@@ -68,6 +68,7 @@ for i,w in enumerate(words):
     for x0,x1,_,_ in WIN:                 # слово начинается в последние 80 мс плана — переносим на следующий план
         for x in (x0,x1):
             if 0<x-a<0.08: a=x
+    if 0<27.066-a<0.4: a=27.066          # v13: «почти» не заезжает на план с раком — начинается со склейки на корги
     s=w['w'].rstrip('.,!?').lower() if not w['w'].endswith(('?','!','…')) else w['w'].lower()
     nb=words[i+1]['s'] if i+1<len(words) else w['e']+0.4
     kind=next((k for x,y,k,_ in WIN if x<=a<y),None)

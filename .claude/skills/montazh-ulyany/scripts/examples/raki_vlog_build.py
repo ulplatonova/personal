@@ -12,7 +12,7 @@ OW,OH=1080,1920
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=85.55
 M0=2.30
-CUT=[(0,2.475),(21.40,21.98),(38.640,42.020),(43.6,48.3),(50.665,51.852),(56.371,62.519),(64.90,71.80),(73.872,80.229)]   # v15: еда в середине сокращена до смешных моментов (крабы крупно, реакция с закрытыми глазами, клешня в камеру, голова назад)   # v10: вырезаны план «танцую и улыбаюсь» и план с собакой   # v8: вырезаны 1-й план «посмотрите на это», план «67» с клешнями, план «ем из клешни» (~50 с), пауза перед «я тебя подкармливаю»
+CUT=[(0,2.475),(21.40,21.98),(38.640,42.020),(43.6,48.3),(50.665,51.852),(56.371,62.519),(66.30,71.80),(29.20,30.094),(73.872,80.229)]   # v15: еда в середине сокращена до смешных моментов (крабы крупно, реакция с закрытыми глазами, клешня в камеру, голова назад)   # v10: вырезаны план «танцую и улыбаюсь» и план с собакой   # v8: вырезаны 1-й план «посмотрите на это», план «67» с клешнями, план «ем из клешни» (~50 с), пауза перед «я тебя подкармливаю»
 GAP=(21.40,21.98)   # v6: вырезана пауза «…раков и [пауза] килограмм крабов» (тишина 21,35–22,02)
 GR="colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.006 0.25/0.236 0.5/0.478 0.75/0.725 0.9/0.865 1/0.95',eq=saturation=1.02"  # как «Раки 2» v5 (та же кухня)
 # v3: все окна и рамки строго по склейкам исходника (кадровые метки)
@@ -86,16 +86,22 @@ for i,w in enumerate(words):
     import re as _re; shp=_re.sub(r'pos\((\d+),(\d+)\)',lambda m_:f'pos({int(m_.group(1))+2},{int(m_.group(2))+3})',shp)
     ev.append(f"Dialogue: 2,{ts(a)},{e_},Sub,,0,0,0,,{shp}{s}")   # размытая мягкая тень
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END,min([x for x0,x1,_,_ in WIN for x in (x0,x1) if x>a+0.05]+[1e9])))},Sub,,0,0,0,,{pos}{s}")
+# v17: заголовок чуть меньше и на 2 % выше, очень лёгкая размытая тень (слой 3 под ним)
 # v15: заголовок на первом плане (как «Садовод»): Playfair, курсив «впервые» / Inter SemiBold
 T0,T1=2.475,7.047
-ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,250)\\fs80\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnPlayfairUGCItalic}}впер{{\\fnPlayfairUGC}}вые про{{\\fnPlayfairUGCItalic}}бую")
-ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,318)\\fs92\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnInter SemiBold}}2 кг раков и крабов")
-# v15: финал «это очень вкусно» крупно, слова копятся столбиком
-FW=[(84.10,'это',1150),(84.45,'очень',1310),(84.85,'вкусно',1470)]
-for t,wd,y in FW:
-    st=f'\\an5\\fs150\\fnInter SemiBold\\fsp-4\\bord0\\shad0'
-    ev.append(f"Dialogue: 2,{ts(t)},{ts(END)},Sub,,0,0,0,,{{{st}\\pos(543,{y+4})\\1c&H000000&\\1a&HB0&\\blur8}}{wd}")
-    ev.append(f"Dialogue: 3,{ts(t)},{ts(END)},Sub,,0,0,0,,{{{st}\\pos(540,{y})\\1a&H00&}}{wd}")
+ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,212)\\fs74\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnPlayfairUGCItalic}}впер{{\\fnPlayfairUGC}}вые про{{\\fnPlayfairUGCItalic}}бую")
+ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,275)\\fs85\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnInter SemiBold}}2 кг раков и крабов")
+# v17: финал «это очень вкусно» — разбросанные слова над головой, как «Так выглядит человек…» в «Садоводе»; копятся до конца
+FW=[(84.10,'это',300,300,84),(84.45,'очень',740,290,90),(84.85,'вкусно',470,410,108)]
+for t,wd,x,y,fs in FW:
+    st=f'\\an5\\fs{fs}\\fnInter SemiBold\\fsp-3\\bord0\\shad0'
+    ev.append(f"Dialogue: 2,{ts(t)},{ts(END)},Sub,,0,0,0,,{{{st}\\pos({x+2},{y+3})\\1c&H000000&\\1a&HC0&\\blur5}}{wd}")
+    ev.append(f"Dialogue: 3,{ts(t)},{ts(END)},Sub,,0,0,0,,{{{st}\\pos({x},{y})\\1a&H00&}}{wd}")
+TL=[e for e in ev if e.startswith('Dialogue: 4,')]
+import re as _r
+for e in TL:
+    sh_=_r.sub(r'pos\((\d+),(\d+)\)',lambda m_:f'pos({int(m_.group(1))+2},{int(m_.group(2))+3})',e.replace('Dialogue: 4,','Dialogue: 3,',1)).replace('\\c&HD3EBF5&\\1a&H00&','\\c&H000000&\\1a&HD0&\\blur4')
+    ev.append(sh_)
 open('subs.ass','w').write(hdr+'\n'.join(ev)+'\n')
 json.dump({'cut':CUT,'speech':[(w['s'],w['e']) for w in words if not any(a<=w['s']<b for a,b in CUT)],'gap':GAP,'ticks':TICKS,'s67':S67,'ded':DED,'end':END},open('cues.json','w'))
 # ---------- зумы (время исходника) ----------
@@ -135,7 +141,7 @@ def comp(i,a,b,kind,what):
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR}[base];[1:v]format=rgba,scale=860:-1:flags=lanczos[cd];"
             f"[base][cd]overlay=(W-w)/2:262:shortest=1,format=yuv420p[v]")
     elif kind=='win':
-        WW,WH=300,540; WX,WY=48,450   # v16: окошко чуть выше, сразу под заголовком   # окошко слева над плечом (справа задевало голову), скруглённые углы
+        WW,WH=300,540; WX,WY={2.475:(110,880),7.047:(150,360)}[a]   # v17: 1-й план — под головой, ближе к центру; 2-й — вверху, ближе к центру   # окошко слева над плечом (справа задевало голову), скруглённые углы
         if what.endswith('.jpg'): ins=src+['-loop','1','-framerate','60','-i',what]
         else: ins=src+['-an','-i',what]
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},format=yuva444p[base];"

@@ -92,9 +92,9 @@ T0,T1=2.475,7.047
 ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,212)\\fs74\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnPlayfairUGCItalic}}впер{{\\fnPlayfairUGC}}вые про{{\\fnPlayfairUGCItalic}}бую")
 ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,275)\\fs85\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnInter SemiBold}}2 кг раков и крабов")
 # v17: финал «это очень вкусно» — разбросанные слова над головой, как «Так выглядит человек…» в «Садоводе»; копятся до конца
-FW=[(84.10,'это',300,300,84),(84.45,'очень',740,290,90),(84.85,'вкусно',470,410,108)]
+FW=[(84.10,'это',300,250,84),(84.45,'очень',740,240,90),(84.85,'вкусно',470,345,108)]   # v18: выше, «вкусно» не касается головы; нежирный шрифт
 for t,wd,x,y,fs in FW:
-    st=f'\\an5\\fs{fs}\\fnInter SemiBold\\fsp-3\\bord0\\shad0'
+    st=f'\\an5\\fs{fs}\\fnInterUGC\\fsp-2\\bord0\\shad0'
     ev.append(f"Dialogue: 2,{ts(t)},{ts(END)},Sub,,0,0,0,,{{{st}\\pos({x+2},{y+3})\\1c&H000000&\\1a&HC0&\\blur5}}{wd}")
     ev.append(f"Dialogue: 3,{ts(t)},{ts(END)},Sub,,0,0,0,,{{{st}\\pos({x},{y})\\1a&H00&}}{wd}")
 TL=[e for e in ev if e.startswith('Dialogue: 4,')]
@@ -141,7 +141,7 @@ def comp(i,a,b,kind,what):
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR}[base];[1:v]format=rgba,scale=860:-1:flags=lanczos[cd];"
             f"[base][cd]overlay=(W-w)/2:262:shortest=1,format=yuv420p[v]")
     elif kind=='win':
-        WW,WH=300,540; WX,WY={2.475:(110,880),7.047:(150,360)}[a]   # v17: 1-й план — под головой, ближе к центру; 2-й — вверху, ближе к центру   # окошко слева над плечом (справа задевало голову), скруглённые углы
+        WW,WH=300,540; WX,WY={2.475:(110,880),7.047:(150,240)}[a]   # v18: 2-е окошко ещё выше — не задевает лицо   # v17: 1-й план — под головой, ближе к центру; 2-й — вверху, ближе к центру   # окошко слева над плечом (справа задевало голову), скруглённые углы
         if what.endswith('.jpg'): ins=src+['-loop','1','-framerate','60','-i',what]
         else: ins=src+['-an','-i',what]
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},format=yuva444p[base];"

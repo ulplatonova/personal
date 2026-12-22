@@ -7,14 +7,49 @@ BB=sh(B0); dur=BB/SP0+(L-BB)/SP
 OT=lambda t: sh(t)/SP0 if sh(t)<BB else BB/SP0+(sh(t)-BB)/SP   # выходное время
 SEL='+'.join(f'between(t,{a},{b})' for a,b in CUT)
 # v8: музыка громче там, где Ульяна молчит (−23 дБ под речью, −15 дБ в паузах)
-sp=sorted((OT(a),OT(b)) for a,b in C['speech']); M=[]
-for a,b in sp:
-    if M and a-M[-1][1]<1.5: M[-1][1]=max(M[-1][1],b)
-    else: M.append([a,b])
+# v31: тишина по реальному звуку голоса (а не по субтитрам): музыка громче только там, где Ульяна действительно молчит ≥0,5 с
+import wave,numpy as np
+_w=wave.open('vad16.wav'); _a=np.frombuffer(_w.readframes(_w.getnframes()),np.int16).astype(np.float32)/32768
+FR_=0.02; _n=int(16000*FR_); _r=20*np.log10(np.sqrt((_a[:len(_a)//_n*_n].reshape(-1,_n)**2).mean(1))+1e-9)
+MUTE0=[(38.85,40.5),(56.1,56.85),(59.75,60.5)]   # заглушённые фоновые голоса = тишина
+_act=np.zeros(int(dur/FR_)+2,bool); _seen=np.zeros_like(_act)
+for k,db in enumerate(_r):
+    t=k*FR_
+    if t>=END or any(a<=t<b for a,b in CUT): continue
+    o=int(OT(t)/FR_)
+    if o<len(_act):
+        _seen[o]=True
+        if db>-60 and not any(a<=t<b for a,b in MUTE0): _act[o]=True
+# дыры внутри речи короче 0,35 с — это речь
+k=0; A=_act.copy()
+while k<len(A):
+    if not A[k]:
+        e=k
+        while e<len(A) and not A[e]: e+=1
+        if k>0 and e<len(A) and (e-k)*FR_<0.35: A[k:e]=True
+        k=e
+    else: k+=1
+# громкие отрезки = тишина ≥0,5 с
+M=[]; k=0
+while k<len(A):
+    if not A[k]:
+        e=k
+        while e<len(A) and not A[e]: e+=1
+        if (e-k)*FR_>=0.6: M.append([k*FR_+0.08,e*FR_-0.15])   # запас: не задеваем конец и начало слов
+        k=e
+    else: k+=1
+# короткие всплески без слов (хруст, шорох) между паузами не опускают музыку
+WT=[OT(w0) for w0,w1 in C['speech'] if not any(x<=w0<y for x,y in CUT)]
+Q=[]
+for a_,b_ in M:
+    if Q and a_-Q[-1][1]<1.2 and not any(Q[-1][1]-0.1<=t<=a_+0.1 for t in WT): Q[-1][1]=b_
+    else: Q.append([a_,b_])
+QUIET=Q
 LO,HI=10**(-20/20),10**(-4/20)   # v22: под речью громче (было −23), в паузах ещё громче (было −7)
 #   # v21: в паузах ещё громче (было −11)   # v13: в паузах ещё громче (было −15)
-SPK='min(1,'+'+'.join(f'clip(min((t-{a-0.1:.3f})/0.04,({b+0.12:.3f}-t)/0.04),0,1)' for a,b in M)+')'
-MV=f"volume='{HI:.4f}-{HI-LO:.4f}*{SPK}':eval=frame"
+LOUD='min(1,'+'+'.join(f'clip(min((t-{a:.3f})/0.03,({b:.3f}-t)/0.03),0,1)' for a,b in QUIET)+')'   # резко (30 мс)
+MV=f"volume='{LO:.4f}+{HI-LO:.4f}*{LOUD}':eval=frame"
+if __name__=='__main__': print('тишина (громкая музыка):',[(round(a,2),round(b,2)) for a,b in QUIET])
 TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'
 CHAIN='aresample=48000,highpass=f=70,acompressor=threshold=-32dB:ratio=3:attack=8:release=180,volume={VG}dB,alimiter=limit=0.89:attack=5:release=60:level=0'   # v21: голос почти как в оригинале — без EQ-подъёма верхов, экзайтера, шумодава и loudnorm (звучало хуже исходника)
 VG=27.5

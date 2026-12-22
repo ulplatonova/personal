@@ -180,5 +180,5 @@ if __name__=='__main__' and len(sys.argv)>1:
     BB=B0-sum(min(b,B0)-a for a,b in CUT if B0>a)
     SEL='+'.join(f'between(t,{a},{b-0.001})' for a,b in CUT)
     fc.append(f"[zz]ass=subs.ass:fontsdir={FD},select='not({SEL})',setpts=N/{FR}/TB,setpts='if(lt(T,{BB}),T/{SP0},{BB}/{SP0}+(T-{BB})/{SP})/TB',fps={FPS}[v]")
-    cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-shortest',out]
+    cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a','-c:v','libx264','-preset',os.environ.get('PRESET','medium'),'-crf',os.environ.get('CRF','20'),'-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-shortest',out]
     subprocess.run(cmd,check=True)

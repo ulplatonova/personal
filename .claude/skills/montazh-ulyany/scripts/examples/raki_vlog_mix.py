@@ -11,8 +11,9 @@ sp=sorted((OT(a),OT(b)) for a,b in C['speech']); M=[]
 for a,b in sp:
     if M and a-M[-1][1]<1.5: M[-1][1]=max(M[-1][1],b)
     else: M.append([a,b])
-LO,HI=10**(-23/20),10**(-7/20)   # v21: в паузах ещё громче (было −11)   # v13: в паузах ещё громче (было −15)
-SPK='min(1,'+'+'.join(f'clip(min((t-{a-0.5:.3f})/0.45,({b+0.7:.3f}-t)/0.6),0,1)' for a,b in M)+')'
+LO,HI=10**(-20/20),10**(-4/20)   # v22: под речью громче (было −23), в паузах ещё громче (было −7)
+#   # v21: в паузах ещё громче (было −11)   # v13: в паузах ещё громче (было −15)
+SPK='min(1,'+'+'.join(f'clip(min((t-{a-0.1:.3f})/0.04,({b+0.12:.3f}-t)/0.04),0,1)' for a,b in M)+')'
 MV=f"volume='{HI:.4f}-{HI-LO:.4f}*{SPK}':eval=frame"
 TICK='/home/user/personal/.claude/skills/vstavki-so-zvukami/sfx/tick.wav'
 CHAIN='aresample=48000,highpass=f=70,acompressor=threshold=-32dB:ratio=3:attack=8:release=180,volume={VG}dB,alimiter=limit=0.89:attack=5:release=60:level=0'   # v21: голос почти как в оригинале — без EQ-подъёма верхов, экзайтера, шумодава и loudnorm (звучало хуже исходника)

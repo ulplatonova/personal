@@ -7,7 +7,8 @@
 import json,os,sys,subprocess
 sys.path.insert(0,'/home/user/personal/.claude/skills/montazh-ulyany/scripts')
 from zoom_segments import zoom_expr
-FPS=60; SP=1.1; OW,OH=1080,1920
+FPS=60; SP=1.1; SP0=1.2; B0=18.554   # v11: первые 4 плана (до 18,554) ×1,2, дальше ×1,1
+OW,OH=1080,1920
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=85.55
 M0=2.30
@@ -16,6 +17,7 @@ GAP=(21.40,21.98)   # v6: вырезана пауза «…раков и [пау
 GR="colortemperature=temperature=6600:mix=0.12:pl=1,curves=master='0/0.006 0.25/0.236 0.5/0.478 0.75/0.725 0.9/0.865 1/0.95',eq=saturation=1.02"  # как «Раки 2» v5 (та же кухня)
 # v3: все окна и рамки строго по склейкам исходника (кадровые метки)
 WIN=[(2.475,7.047,'win','views.jpg'),(7.047,11.125,'win','ins/yuk_raki_me.mp4'),   # v4: кусок «Юколы», где девушка одна ест раков, а я маленькая внизу   # v2: не фоном, а окошком рядом — скрин с просмотрами, потом фрагмент «Юколы» про Раки Оки
+     (24.85,26.128,'full','ins/top_box.mp4'),   # v12: на «вау» — два кадра сверху с открытием коробки из «Раки 2»
      (11.125,15.432,'card','msg.png'),
      (15.432,18.554,'white',0.65),(84.108,END,'white',0.65)]   # v3: рамки не захватывают соседние планы
 # поверх после зума: (с, по, файл, x, y) — мемы и вставка с дедом
@@ -109,7 +111,10 @@ def comp(i,a,b,kind,what):
     fn=f'cp/cp{i}.mp4'; os.makedirs('cp',exist_ok=True)
     if os.path.exists(fn) and os.path.getmtime(fn)>os.path.getmtime(__file__): return fn
     src=['-ss',str(a),'-t',str(b-a),'-i','source.mov']; mt=['-ss',f'{a-M0:.4f}','-t',str(b-a),'-i','matte.mkv']
-    if kind=='white':
+    if kind=='full':
+        ins=src+['-an','-i',what]
+        fc=f"[1:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},format=yuv420p,setsar=1,tpad=stop_mode=clone:stop_duration=1,trim=0:{b-a:.4f}[v]"
+    elif kind=='white':
         w,h=int(OW*what)//2*2,int(OH*what)//2*2; ins=src
         fc=f"[0:v]fps=60,scale={w}:{h}:flags=lanczos,format=yuv444p,{GR},pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=#FAF8F5,format=yuv420p[v]"
     elif kind=='card':
@@ -147,7 +152,8 @@ if __name__=='__main__' and len(sys.argv)>1:
     for j,(a,b,f,x,y) in enumerate(POST):
         fc.append(f"[{k0+j}:v]format=rgba,setpts=PTS-STARTPTS+{a}/TB[p{j}];[{prev}][p{j}]overlay={x}:{y}:enable='between(t,{a},{b-0.0005})':eof_action=pass:format=auto[q{j}]"); prev=f'q{j}'
     fc.append(f"[{prev}]format=yuv420p[zz]")
+    BB=B0-sum(min(b,B0)-a for a,b in CUT if B0>a)
     SEL='+'.join(f'between(t,{a},{b-0.001})' for a,b in CUT)
-    fc.append(f"[zz]ass=subs.ass:fontsdir={FD},select='not({SEL})',setpts=N/{FR}/TB,setpts=PTS/{SP},fps={FPS}[v]")
+    fc.append(f"[zz]ass=subs.ass:fontsdir={FD},select='not({SEL})',setpts=N/{FR}/TB,setpts='if(lt(T,{BB}),T/{SP0},{BB}/{SP0}+(T-{BB})/{SP})/TB',fps={FPS}[v]")
     cmd+=['-filter_complex',';'.join(fc),'-map','[v]','-map','0:a','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-shortest',out]
     subprocess.run(cmd,check=True)

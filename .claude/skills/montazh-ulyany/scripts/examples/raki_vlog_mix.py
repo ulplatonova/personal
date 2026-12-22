@@ -25,7 +25,7 @@ a67,b67=C['s67']; t67=int(OT(a67)*1000); L67=(b67-a67)/SP;
 MUTE=[(38.85,40.5),(56.1,56.85),(59.75,60.5)]
 def _g(a,b,r=0.06): return f"clip(min((t-{a-r})/{r},({b+r}-t)/{r}),0,1)"
 DUCK="volume='1-0.97*("+'+'.join(_g(a,b) for a,b in MUTE)+")':eval=frame"
-fc=[f"[0:a]atrim=0:{END},{DUCK},aselect='not({SEL})',asetpts=N/SR/TB,apad=pad_dur=2,{CHAIN.format(VG=VG)},atrim=0:{L},asplit[va][vb];[va]atrim=0:{BB},atempo={SP0}[v1];[vb]atrim={BB}:{L},asetpts=PTS-STARTPTS,atempo={SP}[v2];[v1][v2]concat=n=2:v=0:a=1,apad=whole_dur={dur},afade=t=out:st={dur-0.05}:d=0.05,aformat=channel_layouts=stereo[v]",
+fc=[f"[0:a]atrim=0:{END},{DUCK},volume=5dB:enable='between(t,29.95,31.65)',equalizer=f=3000:t=q:w=1:g=3:enable='between(t,29.95,31.65)',aselect='not({SEL})',asetpts=N/SR/TB,apad=pad_dur=2,{CHAIN.format(VG=VG)},atrim=0:{L},asplit[va][vb];[va]atrim=0:{BB},atempo={SP0}[v1];[vb]atrim={BB}:{L},asetpts=PTS-STARTPTS,atempo={SP}[v2];[v1][v2]concat=n=2:v=0:a=1,apad=whole_dur={dur},afade=t=out:st={dur-0.05}:d=0.05,aformat=channel_layouts=stereo[v]",
     f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,volume=-90dB,atrim=0:{L67:.4f},afade=t=out:st={L67-0.012:.4f}:d=0.012,adelay={t67}|{t67}[s]",
     f"[2:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:linear=true,{MV},atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-2.0}:d=2.0[d]",
     *[f"[{3+j}:a]aresample=48000,aformat=channel_layouts=stereo,volume=-24dB,adelay={int(OT(t)*1000)}|{int(OT(t)*1000)}[t{j}]" for j,t in enumerate(C['ticks'])],

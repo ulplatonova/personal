@@ -7,7 +7,7 @@
 import json,os,sys,subprocess
 sys.path.insert(0,'/home/user/personal/.claude/skills/montazh-ulyany/scripts')
 from zoom_segments import zoom_expr
-FPS=60; SP=1.1; SP0=1.2; B0=18.554   # v11: первые 4 плана (до 18,554) ×1,2, дальше ×1,1
+FPS=60; SP=1.1; SP0=1.14; B0=15.432   # v16: первые 3 плана (до 15,432) ×1,14, дальше ×1,1
 OW,OH=1080,1920
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 END=85.55
@@ -88,8 +88,8 @@ for i,w in enumerate(words):
     ev.append(f"Dialogue: 3,{ts(a)},{ts(min(nb,w['e']+0.25,END,min([x for x0,x1,_,_ in WIN for x in (x0,x1) if x>a+0.05]+[1e9])))},Sub,,0,0,0,,{pos}{s}")
 # v15: заголовок на первом плане (как «Садовод»): Playfair, курсив «впервые» / Inter SemiBold
 T0,T1=2.475,7.047
-ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,250)\\fs80\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnPlayfairUGCItalic}}впервые{{\\fnPlayfairUGC}} пробую")
-ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,342)\\fs92\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnInter SemiBold}}2кг раков и крабов")
+ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,250)\\fs80\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnPlayfairUGCItalic}}впер{{\\fnPlayfairUGC}}вые про{{\\fnPlayfairUGCItalic}}бую")
+ev.append(f"Dialogue: 4,{ts(T0)},{ts(T1)},Sub,,0,0,0,,{{\\an8\\pos(540,318)\\fs92\\fsp-4\\bord0\\shad0\\c&HD3EBF5&\\1a&H00&\\fnInter SemiBold}}2 кг раков и крабов")
 # v15: финал «это очень вкусно» крупно, слова копятся столбиком
 FW=[(84.10,'это',1150),(84.45,'очень',1310),(84.85,'вкусно',1470)]
 for t,wd,y in FW:
@@ -135,7 +135,7 @@ def comp(i,a,b,kind,what):
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR}[base];[1:v]format=rgba,scale=860:-1:flags=lanczos[cd];"
             f"[base][cd]overlay=(W-w)/2:262:shortest=1,format=yuv420p[v]")
     elif kind=='win':
-        WW,WH=300,540; WX,WY=48,600   # v15: окошко ниже — сверху заголовок   # окошко слева над плечом (справа задевало голову), скруглённые углы
+        WW,WH=300,540; WX,WY=48,450   # v16: окошко чуть выше, сразу под заголовком   # окошко слева над плечом (справа задевало голову), скруглённые углы
         if what.endswith('.jpg'): ins=src+['-loop','1','-framerate','60','-i',what]
         else: ins=src+['-an','-i',what]
         fc=(f"[0:v]fps=60,scale={OW}:{OH}:flags=lanczos,format=yuv444p,{GR},format=yuva444p[base];"

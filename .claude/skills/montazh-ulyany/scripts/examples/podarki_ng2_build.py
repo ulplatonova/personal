@@ -17,12 +17,12 @@ Dialogue: 1,0:00:00.00,0:00:12.00,T,,0,0,0,,{{\\pos(540,340)}}отдельный
 """)
 # v2: первый план — эталон (не трогаем). Второй и третий подгоняем к нему кривыми по перцентилям яркости
 # (тени остаются глубокими), шумодав до подъёма, лёгкая резкость, цвет второго плана теплее — как у первого.
-CB="0.000/0.000 0.031/0.047 0.094/0.133 0.341/0.478 0.616/0.694 0.753/0.792 1.000/1.000"
-CC="0.000/0.000 0.024/0.039 0.043/0.082 0.243/0.388 0.643/0.698 0.773/0.796 1.000/1.000"
+CB="0.000/0.000 0.031/0.024 0.094/0.086 0.341/0.408 0.616/0.675 0.753/0.788 1.000/1.000"   # v2: меньше подъём, тени глубже исходника
+CC="0.000/0.000 0.024/0.016 0.043/0.035 0.243/0.314 0.643/0.682 0.773/0.796 1.000/1.000"   # v2: меньше подъём, тени глубже исходника
 v=(f"[0:v]split=3[a0][b0][c0];"
    f"[a0]trim=0:{B1},setpts=PTS-STARTPTS[a];"
-   f"[b0]trim={B1}:{B2},setpts=PTS-STARTPTS,hqdn3d=2.5:2:3:2.5,curves=master='{CB}',colorbalance=rs=0.05:bs=-0.05:rm=0.04:bm=-0.04,eq=saturation=1.05,cas=0.45[b];"
-   f"[c0]trim={B2},setpts=PTS-STARTPTS,hqdn3d=2:1.5:2.5:2,curves=master='{CC}',eq=saturation=1.02,cas=0.6[c];"
+   f"[b0]trim={B1}:{B2},setpts=PTS-STARTPTS,hqdn3d=2.5:2:3:2.5,curves=master='{CB}',colorbalance=rs=0.05:bs=-0.05:rm=0.04:bm=-0.04,eq=saturation=1.2,cas=0.45[b];"
+   f"[c0]trim={B2},setpts=PTS-STARTPTS,hqdn3d=2:1.5:2.5:2,curves=master='{CC}',eq=saturation=1.16,colorbalance=rs=0.02:bs=-0.03,cas=0.6[c];"
    f"[a][b][c]concat=n=3:v=1:a=0,format=yuv420p[v]")
 out=sys.argv[1]
 subprocess.run(['ffmpeg','-v','error','-y','-i','dfl.mp4','-i','dl/src.mov','-filter_complex',v+";[1:a]volume=3.5dB,alimiter=limit=0.84:level=0[a]",

@@ -9,17 +9,21 @@ PlayResX: 1080
 PlayResY: 1920
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: T,InterUGC,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,-2,0,1,0,0,5,0,0,0,1
+Style: T,InterUGC,58,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,-2,0,1,0,0,5,0,0,0,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,0:00:12.00,T,,0,0,0,,{{\\pos(542,963)\\c&H000000&\\1a&HB0&\\blur6}}отдельный вид кайфа
-Dialogue: 1,0:00:00.00,0:00:12.00,T,,0,0,0,,{{\\pos(540,960)}}отдельный вид кайфа
+Dialogue: 0,0:00:00.00,0:00:12.00,T,,0,0,0,,{{\\pos(541,342)\\c&H000000&\\1a&HB0&\\blur6}}отдельный вид кайфа
+Dialogue: 1,0:00:00.00,0:00:12.00,T,,0,0,0,,{{\\pos(540,340)}}отдельный вид кайфа
 """)
-v=(f"[0:v]format=yuv420p,"
-   f"eq=gamma={GA}:enable='lt(t,{B1})',"
-   f"eq=gamma={GB}:saturation=1.03:enable='between(t,{B1},{B2})',colorbalance=rm=0.04:bm=-0.04:enable='between(t,{B1},{B2})',"
-   f"eq=gamma={GC}:enable='gte(t,{B2})',"
-   f"subtitles=subs.ass:fontsdir={FD},format=yuv420p[v]")
+# v2: первый план — эталон (не трогаем). Второй и третий подгоняем к нему кривыми по перцентилям яркости
+# (тени остаются глубокими), шумодав до подъёма, лёгкая резкость, цвет второго плана теплее — как у первого.
+CB="0.000/0.000 0.039/0.055 0.094/0.133 0.325/0.463 0.588/0.667 0.725/0.765 1.000/1.000"
+CC="0.000/0.000 0.031/0.043 0.051/0.086 0.239/0.376 0.620/0.675 0.749/0.773 1.000/1.000"
+v=(f"[0:v]split=3[a0][b0][c0];"
+   f"[a0]trim=0:{B1},setpts=PTS-STARTPTS[a];"
+   f"[b0]trim={B1}:{B2},setpts=PTS-STARTPTS,hqdn3d=2.5:2:3:2.5,curves=master='{CB}',colorbalance=rs=0.05:bs=-0.05:rm=0.04:bm=-0.04,eq=saturation=1.05,cas=0.45[b];"
+   f"[c0]trim={B2},setpts=PTS-STARTPTS,hqdn3d=2:1.5:2.5:2,curves=master='{CC}',eq=saturation=1.02,cas=0.6[c];"
+   f"[a][b][c]concat=n=3:v=1:a=0,subtitles=subs.ass:fontsdir={FD},format=yuv420p[v]")
 out=sys.argv[1]
 subprocess.run(['ffmpeg','-v','error','-y','-i','dfl.mp4','-i','dl/src.mov','-filter_complex',v+";[1:a]volume=3.5dB,alimiter=limit=0.84:level=0[a]",
   '-map','[v]','-map','[a]','-c:v','libx264','-crf','17','-preset','medium','-c:a','aac','-b:a','256k','-movflags','+faststart','-shortest',out],check=True)

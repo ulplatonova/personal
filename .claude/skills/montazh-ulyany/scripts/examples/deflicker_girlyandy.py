@@ -31,8 +31,8 @@ while True:
             if q not in A: A[q]=avg(q)
         a=avg(j) if j not in A else A[j]; A[j]=a
         p=A[max(j-2,k0)]; nx=A[j+2] if (j+2) in A else avg(j+2)
-        mot=uniform_filter(np.abs(nx-p).mean(2),25)
-        w=np.clip((mot-4)/6,0,1)[...,None]
+        mot=uniform_filter(np.abs(nx-p).mean(2),9); mot=np.maximum(mot,uniform_filter(mot,41))   # v2: строже — коробки в медленном движении не размываются
+        w=np.clip((mot-1.2)/1.8,0,1)[...,None]
         wr.stdin.write(np.clip(a*(1-w)+F(j)*w,0,255).astype(np.uint8).tobytes())
     for q in [q for q in buf if q<j-3]: del buf[q]
     for q in [q for q in A if q<j-3]: del A[q]

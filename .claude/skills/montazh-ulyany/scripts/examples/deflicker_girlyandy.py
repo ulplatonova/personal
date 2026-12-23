@@ -32,8 +32,13 @@ while True:
         a=avg(j) if j not in A else A[j]; A[j]=a
         p=A[max(j-2,k0)]; nx=A[j+2] if (j+2) in A else avg(j+2)
         mot=uniform_filter(np.abs(nx-p).mean(2),9); mot=np.maximum(mot,uniform_filter(mot,41))   # v2: строже — коробки в медленном движении не размываются
-        w=np.clip((mot-1.2)/1.8,0,1)[...,None]
-        wr.stdin.write(np.clip(a*(1-w)+F(j)*w,0,255).astype(np.uint8).tobytes())
+        w=np.clip((mot-2.0)/2.5,0,1)[...,None]   # v2: фон усредняем смелее
+        # v2: в движущихся местах (Ульяна, коробки) — не усредняем кадры (размоет), а выравниваем локальную яркость
+        # кадра под среднее по 3 кадрам: мерцание света на лице и коробках уходит, резкость остаётся
+        fj=F(j); bl=lambda x: uniform_filter(x,(31,31,1))
+        r=np.clip((bl(a)+2)/(bl(fj)+2),0.85,1.15)
+        mov=fj*r
+        wr.stdin.write(np.clip(a*(1-w)+mov*w,0,255).astype(np.uint8).tobytes())
     for q in [q for q in buf if q<j-3]: del buf[q]
     for q in [q for q in A if q<j-3]: del A[q]
     j+=1

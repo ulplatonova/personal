@@ -1,7 +1,7 @@
 # Звук «Кистей»: голос (минимальная обработка, громкость), Sunshine без вокала тихо под голосом (≈−19 дБ),
 # после последнего слова (+0,5 с) — резко громко; Apple Pay на «двух тысячах»; тик на появление скринов.
 import json,subprocess
-C=json.load(open('cues.json')); END=C['end']; SE=C['speech_end']+0.5
+C=json.load(open('cues.json')); END=C['end']; SE=C['speech_end']+0.02   # v5: громко сразу после последнего слова (голос обрывается на 27,28 с исходника)
 import os
 MUS=os.environ.get('MUS','../music/kisti/xmas_bed.wav')   # v4: All I want for Christmas, слова песни чуть тише (−4 дБ)   # v3: варианты — Инст гламур / All I want for Christmas (целиком, вокал не отделяем)
 OUT=os.environ.get('OUT','mix.wav')

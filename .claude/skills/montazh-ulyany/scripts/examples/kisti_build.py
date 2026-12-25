@@ -6,16 +6,21 @@ from PIL import Image,ImageDraw,ImageFont
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 SRC='dl/src.mov'; SEND=29.48; FPS=60
 # v2: длина ровно 31 с — речь ×0,98 (почти незаметно), хвост после слов (веер кистей) ×0,68
-# v3: первый кадр (кисть, с неё сыплется) замедлен плавно (интерполяция кадров) и длиннее на D; голос начинается через D
-#     и дальше совпадает со всеми кадрами; хвост растянут меньше, чтобы итог остался 31 с
-SP,TB=0.98,27.45; C1=0.91968; D=0.5
+# v4: слова сразу с 0 (без паузы), первый кадр по-прежнему плавно замедлен (+0,5 с); эти 0,5 с голос «впитывает»
+#     на первых двух фразах (до «в подарок», 6,46 с): они звучат на ~7 % медленнее, дальше голос и губы снова синхронны.
+#     Последний кадр (поцелуй в камеру) — начало обрезано на 0,5 с, остаток сильно и плавно замедлен; итог 31 с.
+SP=0.98; C1=0.91968; P2=6.46; TB=27.45; CUTL=(28.3884,28.8884); D=0.5
 S1=C1/(C1/SP+D)
-SPT=(SEND-TB)/(31.0-D-TB/SP)
-OT=lambda t: D+(t/SP if t<TB else TB/SP+(t-TB)/SPT)     # время звука/слов на выходе
-END=round(OT(SEND),3)
-SUBY=int(os.environ.get('SUBY','330')); SUBFS=50   # v3: чуть меньше (было 56)   # v2: субтитры сверху (над головой; выше 250 — зона Reels)   # на шее/свитере: выше — попадает на подбородок на крупных планах
+SA=P2/(C1/S1+(P2-C1)/SP)                # темп голоса на первых двух фразах
+SFAN=0.815                               # веер кистей после слов
+SLAST=(SEND-CUTL[1])/(31.0-(P2/SA+(TB-P2)/SP+(CUTL[0]-TB)/SFAN))
+# сегменты видео: (начало, конец, скорость, интерполяция кадров)
+VSEG=[(0,C1,S1,1),(C1,TB,SP,0),(TB,CUTL[0],SFAN,1),(CUTL[1],SEND,SLAST,1)]
+OT=lambda t: t/SA if t<P2 else P2/SA+(t-P2)/SP        # время слов на выходе
+END=round(sum((b-a)/sp for a,b,sp,_ in VSEG),3)
+SUBY=int(os.environ.get('SUBY','385')); SUBFS=54   # v4: чуть ниже и крупнее   # v3: чуть меньше (было 56)   # v2: субтитры сверху (над головой; выше 250 — зона Reels)   # на шее/свитере: выше — попадает на подбородок на крупных планах
 GRADE=("curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',"
-       "format=gbrp,selectivecolor=correction_method=relative:yellows='0 0.04 -0.20 0':reds='0 0.025 -0.10 0',format=yuv420p,"
+       "format=gbrp,selectivecolor=correction_method=relative:yellows='0 0.06 -0.30 0':reds='0 0.035 -0.15 0',format=yuv420p,"
        "eq=saturation=1.03")
 PRICE=(0.58,1.48,'2 000')                       # «две тысячи рублей» — v3: обычными субтитрами, без плашки
 PICS=[('brush1.jpg',0.00,1.84,'R')]            # v2: «кисть за две тысячи рублей» — справа вверху; скрин набора (WB) убран
@@ -69,10 +74,11 @@ for fn,a,b,side in PICS:
 json.dump({'price':PRICE[0],'pics':[p[1] for p in PICS],'end':END,'speech_end':ws[-1][1]},open('cues.json','w'))
 if __name__=='__main__' and len(sys.argv)>1:
     out=sys.argv[1]; ins=['-i',SRC]
-    fc=[f"[0:v]scale=1080:1920:flags=lanczos,split[a0][b0];"
-        f"[a0]trim=0:{C1},setpts=(PTS-STARTPTS)/{S1:.5f},minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1[a1];"
-        f"[b0]trim={C1},setpts=PTS-STARTPTS,setpts='if(lt(T,{TB-C1}),T/{SP},{(TB-C1)/SP}+(T-{TB-C1})/{SPT})/TB',fps={FPS}[b1];"
-        f"[a1][b1]concat=n=2:v=1:a=0,fps={FPS},{GRADE}[v0]"]; last='v0'
+    n=len(VSEG); fc=[f"[0:v]scale=1080:1920:flags=lanczos,split={n}"+''.join(f"[s{k}]" for k in range(n))]
+    for k,(a,b,sp,ip) in enumerate(VSEG):
+        tail=f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" if ip else f"fps={FPS}"
+        fc.append(f"[s{k}]trim={a}:{b},setpts=(PTS-STARTPTS)/{sp:.5f},{tail}[g{k}]")
+    fc.append(''.join(f"[g{k}]" for k in range(n))+f"concat=n={n}:v=1:a=0,fps={FPS},{GRADE}[v0]"); last='v0'
     for j,(fn,x,y,a,b) in enumerate(OV):
         ins+=['-loop','1','-i',fn]
         fc.append(f"[{j+1}:v]format=rgba,fade=t=in:st={a}:d=0.12:alpha=1,fade=t=out:st={b-0.12}:d=0.12:alpha=1[o{j}];[{last}][o{j}]overlay={x}:{y}:enable='between(t,{a},{b})':shortest=1[v{j+1}]"); last=f'v{j+1}'

@@ -4,14 +4,17 @@
 import json,subprocess,sys,os
 from PIL import Image,ImageDraw,ImageFont
 FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
-SRC='dl/src.mov'; END=29.48; FPS=60
-SUBY=int(os.environ.get('SUBY','1450')); SUBFS=56   # на шее/свитере: выше — попадает на подбородок на крупных планах
+SRC='dl/src.mov'; SEND=29.48; FPS=60
+# v2: длина ровно 31 с — речь ×0,98 (почти незаметно), хвост после слов (веер кистей) ×0,68
+SP,TB,SPT=0.98,27.45,0.68
+OT=lambda t: t/SP if t<TB else TB/SP+(t-TB)/SPT
+END=round(OT(SEND),3)
+SUBY=int(os.environ.get('SUBY','330')); SUBFS=56   # v2: субтитры сверху (над головой; выше 250 — зона Reels)   # на шее/свитере: выше — попадает на подбородок на крупных планах
 GRADE=("curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',"
        "format=gbrp,selectivecolor=correction_method=relative:yellows='0 0.04 -0.20 0':reds='0 0.025 -0.10 0',format=yuv420p,"
        "eq=saturation=1.03")
 PRICE=(0.58,1.48,'2 000')                       # «две тысячи рублей»
-PICS=[('brush1.jpg',0.00,1.84,'R'),            # «кисть за две тысячи рублей» — справа внизу
-      ('brush13.jpg',3.68,5.30,'L')]           # «целых 13 кистей» — слева внизу
+PICS=[('brush1.jpg',0.00,1.84,'R')]            # v2: «кисть за две тысячи рублей» — справа вверху; скрин набора (WB) убран
 FIX={'еще':'ещё','растушевываются':'растушёвываются'}
 W=json.load(open('words.json'))
 ws=[]
@@ -19,7 +22,8 @@ for w in W:
     t=w['w'].strip(' ,.!?').lower()
     if t=='-то' and ws: ws[-1][2]+='-то'; ws[-1][1]=w['e']; continue
     t=FIX.get(t,t)
-    ws.append([w['s'],w['e'],t])
+    ws.append([OT(w['s']),OT(w['e']),t])
+PRICE=(OT(PRICE[0]),OT(PRICE[1]),PRICE[2]); PICS=[(f,OT(a),OT(b),sd) for f,a,b,sd in PICS]
 ws=[x for x in ws if not (PRICE[0]<=x[0]<PRICE[1])]
 def ts(t): return f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 ev=[]
@@ -47,18 +51,18 @@ im=Image.new('RGBA',(pw,ph),(0,0,0,0)); d=ImageDraw.Draw(im)
 d.rounded_rectangle((0,0,pw-1,ph-1),radius=ph//2,fill=(245,235,211,255))
 d.text((pw//2,ph//2),t,font=pf,fill=(58,46,40,255),anchor='mm')
 im=im.resize((pw//2,ph//2),Image.LANCZOS); im.save('price.png')
-OV=[('price.png',380-im.width//2,1300-im.height//2,PRICE[0],PRICE[1])]   # левее центра — не под скрином кисти
+OV=[('price.png',380-im.width//2,SUBY-im.height+10,PRICE[0],PRICE[1])]   # v2: на месте субтитров (сверху), левее — не под скрином   # левее центра — не под скрином кисти
 # скрины: скруглённые углы, ширина 330, низ не ниже y=1480 (безопасная зона), справа не дальше x=890 (зона реакций)
 for fn,a,b,side in PICS:
     s=Image.open(fn).convert('RGB'); k=300/s.width; s=s.resize((300,int(s.height*k)),Image.LANCZOS)
     m=Image.new('L',s.size,0); ImageDraw.Draw(m).rounded_rectangle((0,0,s.width-1,s.height-1),radius=22,fill=255)
     s=s.convert('RGBA'); s.putalpha(m); out=fn.replace('.jpg','_card.png'); s.save(out)
-    x=590 if side=='R' else 110; y=1480-s.height
+    x=650 if side=='R' else 110; y=270   # v2: сверху
     OV.append((out,x,y,a,b))
 json.dump({'price':PRICE[0],'pics':[p[1] for p in PICS],'end':END,'speech_end':ws[-1][1]},open('cues.json','w'))
 if __name__=='__main__' and len(sys.argv)>1:
     out=sys.argv[1]; ins=['-i',SRC]
-    fc=[f"[0:v]scale=1080:1920:flags=lanczos,fps={FPS},{GRADE}[v0]"]; last='v0'
+    fc=[f"[0:v]setpts='if(lt(T,{TB}),T/{SP},{TB/SP}+(T-{TB})/{SPT})/TB',scale=1080:1920:flags=lanczos,fps={FPS},{GRADE}[v0]"]; last='v0'
     for j,(fn,x,y,a,b) in enumerate(OV):
         ins+=['-loop','1','-i',fn]
         fc.append(f"[{j+1}:v]format=rgba,fade=t=in:st={a}:d=0.12:alpha=1,fade=t=out:st={b-0.12}:d=0.12:alpha=1[o{j}];[{last}][o{j}]overlay={x}:{y}:enable='between(t,{a},{b})':shortest=1[v{j+1}]"); last=f'v{j+1}'

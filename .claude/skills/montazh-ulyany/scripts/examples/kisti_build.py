@@ -64,16 +64,17 @@ d.text((pw//2,ph//2),t,font=pf,fill=(58,46,40,255),anchor='mm')
 im=im.resize((pw//2,ph//2),Image.LANCZOS); im.save('price.png')
 OV=[]   # v3: плашки нет   # левее центра — не под скрином кисти
 # скрины: скруглённые углы, ширина 330, низ не ниже y=1480 (безопасная зона), справа не дальше x=890 (зона реакций)
+KS=float(os.environ.get('K','1'))   # финал 4K: K=2
 for fn,a,b,side in PICS:
-    s=Image.open(fn).convert('RGB'); k=300/s.width; s=s.resize((300,int(s.height*k)),Image.LANCZOS)
-    m=Image.new('L',s.size,0); ImageDraw.Draw(m).rounded_rectangle((0,0,s.width-1,s.height-1),radius=22,fill=255)
+    s=Image.open(fn).convert('RGB'); CW=int(300*KS); k=CW/s.width; s=s.resize((CW,int(s.height*k)),Image.LANCZOS)
+    m=Image.new('L',s.size,0); ImageDraw.Draw(m).rounded_rectangle((0,0,s.width-1,s.height-1),radius=int(22*KS),fill=255)
     s=s.convert('RGBA'); s.putalpha(m); out=fn.replace('.jpg','_card.png'); s.save(out)
-    x=650 if side=='R' else 110; y=270   # v2: сверху
+    x=int((650 if side=='R' else 110)*KS); y=int(270*KS)   # v2: сверху
     OV.append((out,x,y,a,b))
 json.dump({'price':PRICE[0],'pics':[p[1] for p in PICS],'end':END,'speech_end':ws[-1][1]},open('cues.json','w'))
 if __name__=='__main__' and len(sys.argv)>1:
     out=sys.argv[1]; ins=['-i',SRC]
-    n=len(VSEG); fc=[f"[0:v]scale=1080:1920:flags=lanczos,split={n}"+''.join(f"[s{k}]" for k in range(n))]
+    n=len(VSEG); fc=[f"[0:v]scale={int(1080*KS)}:{int(1920*KS)}:flags=lanczos,split={n}"+''.join(f"[s{k}]" for k in range(n))]
     for k,(a,b,sp,ip) in enumerate(VSEG):
         tail=f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" if ip else f"fps={FPS}"
         fc.append(f"[s{k}]trim={a}:{b},setpts=(PTS-STARTPTS)/{sp:.5f},{tail}[g{k}]")

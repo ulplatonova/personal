@@ -19,12 +19,11 @@ VSEG=[(0,C1,S1,1),(C1,TB,SP,0),(TB,CUTL[0],SFAN,1),(CUTL[1],SEND,SLAST,1)]
 OT=lambda t: t/SA if t<P2 else P2/SA+(t-P2)/SP        # время слов на выходе
 END=round(sum((b-a)/sp for a,b,sp,_ in VSEG),3)
 SUBY=int(os.environ.get('SUBY','385')); SUBFS=54   # v4: чуть ниже и крупнее   # v3: чуть меньше (было 56)   # v2: субтитры сверху (над головой; выше 250 — зона Reels)   # на шее/свитере: выше — попадает на подбородок на крупных планах
-GRADE=("curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',"
-       "format=gbrp,selectivecolor=correction_method=relative:yellows='0 0.06 -0.30 0':reds='0 0.035 -0.15 0',format=yuv420p,"
-       "eq=saturation=1.03")
+YEL="format=gbrp,selectivecolor=correction_method=relative:yellows='0 0.08 -0.42 0':reds='0 0.045 -0.21 0',format=yuv420p,"
+GRADE="curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',"+("" if os.environ.get('NOYEL') else YEL)+"eq=saturation=1.03"   # v9: при NOYEL желтизну убирает facemask.py только на коже лица
 PRICE=(0.58,1.48,'2 000')                       # «две тысячи рублей» — v3: обычными субтитрами, без плашки
 PICS=[('brush1.jpg',0.58,1.84,'R')]   # v7: появляется ровно на «2 000»            # v2: «кисть за две тысячи рублей» — справа вверху; скрин набора (WB) убран
-FIX={'еще':'ещё','растушевываются':'растушёвываются','две':'2 000'}
+FIX={'еще':'ещё','растушевываются':'растушёвываются','две':'2000₽'}   # v8: «2000₽» держится всё «две тысячи рублей»
 W=json.load(open('words.json'))
 ws=[]
 for w in W:
@@ -35,7 +34,7 @@ for w in W:
 PRICE=(OT(PRICE[0]),OT(PRICE[1]),PRICE[2]); PICS=[(f,OT(a),OT(b),sd) for f,a,b,sd in PICS]
 ws2=[]
 for x in ws:
-    if x[2]=='тысячи' and ws2 and ws2[-1][2]=='2 000': ws2[-1][1]=x[1]; continue
+    if x[2] in ('тысячи','рублей') and ws2 and ws2[-1][2]=='2000₽': ws2[-1][1]=x[1]; continue
     ws2.append(x)
 ws=ws2
 def ts(t): return f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"

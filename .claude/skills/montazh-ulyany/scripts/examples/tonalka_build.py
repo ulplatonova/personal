@@ -8,7 +8,8 @@ END=13.97; RT_FROM=6.383          # кадры «половина лица на�
 HOOK_END=1.733                    # первые 2 плана
 GRADE=("colortemperature=temperature=7000:mix=0.5:pl=1,colorbalance=bm=0.03,curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03,"
        "format=gbrp,selectivecolor=correction_method=relative:yellows='0 0 -0.15 0':reds='0 0 -0.06 0',format=yuv420p")   # v2: картинка менее жёлтая (было тепло 5600)
-SUBY,SUBY_H,SUBFS=430,640,54      # субтитры наверху на тёмном полотенце; во время заголовка — под ним
+SUBY,SUBY_LOW,SUBFS=430,1480,48   # v3: меньше (было 54); под заголовком и на кадрах с самой тоналкой — внизу
+LOW=[(0,1.733),(4.575,6.383)]      # планы с баночкой кушона      # субтитры наверху на тёмном полотенце; во время заголовка — под ним
 def ts(t): t=max(0,t); return f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 # --- слова
 W=json.load(open('words.json')); ws=[]
@@ -19,7 +20,7 @@ ev=[]
 for i,(a,b,w) in enumerate(ws):
     nb=ws[i+1][0] if i+1<len(ws) else END
     e=min(nb,b+0.25) if i+1<len(ws) else min(END,b+0.6)
-    y=SUBY_H if a<HOOK_END else SUBY
+    y=SUBY_LOW if any(p<=a<q for p,q in LOW) else SUBY
     ev.append(f"Dialogue: 0,{ts(a)},{ts(e)},Sub,,0,0,0,,{{\\pos(542,{y+3})\\c&H000000&\\1a&HE6&\\blur5}}{w}")
     ev.append(f"Dialogue: 1,{ts(a)},{ts(e)},Sub,,0,0,0,,{{\\pos(540,{y})}}{w}")
 # --- заголовок: Playfair Regular + Italic (не жирный), курсив на случайных частях слов
@@ -50,4 +51,4 @@ if __name__=='__main__' and len(sys.argv)>2:
     fc=(f"[0:v]format=rgb24,setpts=PTS-STARTPTS[b];[1:v]format=rgba,fade=t=out:st={HOOK_END-0.01}:d=0.01:alpha=1[gr];"
         f"[b][gr]overlay=0:0:enable='lt(t,{HOOK_END})':shortest=0,subtitles=subs.ass:fontsdir={FD},format=yuv420p[v]")
     subprocess.run(['ffmpeg','-v','error','-y','-i',rt,'-loop','1','-t',str(END),'-i','grad.png','-filter_complex',fc,'-map','[v]','-t',str(END),'-r',str(FPS),
-        '-c:v','libx264','-crf',os.environ.get('CRF','18'),'-preset','medium',out],check=True)
+        '-c:v','libx264','-crf',os.environ.get('CRF','15'),'-preset','slow','-tune','grain',out],check=True)

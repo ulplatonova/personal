@@ -21,13 +21,13 @@ def half_mask(L,W,H):
     m=np.zeros((H,W),np.float32)
     cv2.fillPoly(m,[np.array([P(i) for i in MID+LOV],np.int32)],1)
     cut=np.zeros_like(m)
-    for poly,grow in ((LIPS,0.03),(EYE,0.05),(BROW,0.035),(NOSE,0.02)):
+    for poly,grow in ((LIPS,0.04),(EYE,0.09),(BROW,0.05),(NOSE,0.03)):
         pts=np.array([P(i) for i in poly],np.float32); c=pts.mean(0); pts=c+(pts-c)*(1+grow*8)
         cv2.fillPoly(cut,[pts.astype(np.int32)],1)
-    cut=cv2.dilate(cut,np.ones((odd(fw*0.02),)*2,np.uint8))
+    cut=cv2.dilate(cut,np.ones((odd(fw*0.04),)*2,np.uint8))
     m=m*(1-cut)
-    m=cv2.erode(m,np.ones((odd(fw*0.015),)*2,np.uint8))
-    m=cv2.GaussianBlur(m,(0,0),fw*0.015)
+    m=cv2.erode(m,np.ones((odd(fw*0.05),)*2,np.uint8))
+    m=cv2.GaussianBlur(m,(0,0),fw*0.025)
     return m,fw
 def retouch(rgb,m,fw,strength=1.0):
     if m.max()<0.01: return rgb
@@ -38,7 +38,7 @@ def retouch(rgb,m,fw,strength=1.0):
     Am=cv2.medianBlur(ac.astype(np.uint8),k).astype(np.float32)
     Bm=cv2.medianBlur(bc.astype(np.uint8),k).astype(np.float32)
     D=B-Lc; R=ac-Am
-    w=np.maximum(np.clip((D-3.5)/5,0,1),np.clip((R-3)/4,0,1))*(m>0.02)
+    w=np.maximum(np.clip((D-3)/9,0,1),np.clip((R-2.5)/7,0,1))*(m>0.02)*np.clip((16-D)/4,0,1)
     w=cv2.dilate(w,np.ones((odd(fw*0.006),)*2,np.uint8)); w=cv2.GaussianBlur(w,(0,0),max(0.8,fw*0.003))
     w=np.clip(w,0,1)*m*strength
     s=max(0.7,fw*0.0035); hp=Lc-cv2.GaussianBlur(Lc,(0,0),s)
@@ -47,7 +47,7 @@ def retouch(rgb,m,fw,strength=1.0):
     s1,s2=fw*0.007,fw*0.035                           # выравнивание пятнистости (средние частоты)
     band=cv2.GaussianBlur(Lr,(0,0),s1)-cv2.GaussianBlur(Lr,(0,0),s2)
     banda=cv2.GaussianBlur(ar,(0,0),s1)-cv2.GaussianBlur(ar,(0,0),s2)
-    Lr=Lr-0.15*strength*m*band; ar=ar-0.2*strength*m*banda
+    Lr=Lr-0.15*strength*m*np.clip(band,-4,4); ar=ar-0.2*strength*m*np.clip(banda,-3,3)
     out=np.stack([Lr,ar,br],-1).clip(0,255).astype(np.uint8)
     return cv2.cvtColor(out,cv2.COLOR_LAB2RGB)
 
@@ -74,8 +74,8 @@ def body_mask(rgb,L,hands,fw):
         cv2.fillPoly(hm,[cv2.convexHull(pts).astype(np.int32)],1)
     if hm.any(): hm=cv2.dilate(hm,np.ones((odd(fw*0.22),)*2,np.uint8)); m*=1-hm
     m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((odd(fw*0.02),)*2,np.uint8))
-    m=cv2.erode(m,np.ones((odd(fw*0.03),)*2,np.uint8))
-    return cv2.GaussianBlur(m,(0,0),fw*0.02)
+    m=cv2.erode(m,np.ones((odd(fw*0.06),)*2,np.uint8))
+    return cv2.GaussianBlur(m,(0,0),fw*0.03)
 def retouch_body(rgb,m,fw):
     if m.max()<0.01: return rgb
     lab=cv2.cvtColor(rgb,cv2.COLOR_RGB2LAB).astype(np.float32)
@@ -84,15 +84,15 @@ def retouch_body(rgb,m,fw):
     B=cv2.medianBlur(Lc.astype(np.uint8),k).astype(np.float32)
     Am=cv2.medianBlur(ac.astype(np.uint8),k).astype(np.float32); Bm=cv2.medianBlur(bc.astype(np.uint8),k).astype(np.float32)
     D=B-Lc; R=ac-Am
-    ink=(((D>9)&(R<1))|(D>14)).astype(np.uint8)                     # тату и родинки (заметно темнее) — не трогать
-    ink=cv2.dilate(ink,np.ones((odd(fw*0.03),)*2,np.uint8)).astype(np.float32)
-    w=np.maximum(np.clip((D-3)/5,0,1),np.clip((R-2.5)/4,0,1))*(m>0.02)*(1-ink)
+    ink=np.clip(np.maximum(((D-7)/4)*(R<1),(D-12)/4),0,1)                     # тату и родинки (заметно темнее) — не трогать
+    ink=cv2.GaussianBlur(cv2.dilate(ink.astype(np.float32),np.ones((odd(fw*0.03),)*2,np.uint8)),(0,0),fw*0.006)
+    w=np.maximum(np.clip((D-3)/9,0,1),np.clip((R-2.5)/7,0,1))*(m>0.02)*(1-ink)
     w=cv2.dilate(w,np.ones((odd(fw*0.008),)*2,np.uint8)); w=cv2.GaussianBlur(w,(0,0),max(0.8,fw*0.004))
     w=np.clip(w,0,1)*m
     hp=Lc-cv2.GaussianBlur(Lc,(0,0),max(0.7,fw*0.0035)); hp_n=np.roll(hp,int(k*0.8),axis=1)
     Lr=Lc+w*((B+hp_n)-Lc); ar=ac+w*(Am-ac); br=bc+w*(Bm-bc)
     s1,s2=fw*0.01,fw*0.06                                           # покраснения пятнами — заметнее
-    ar=ar-0.45*m*(1-ink)*(cv2.GaussianBlur(ar,(0,0),s1)-cv2.GaussianBlur(ar,(0,0),s2))
-    Lr=Lr-0.15*m*(1-ink)*(cv2.GaussianBlur(Lr,(0,0),s1)-cv2.GaussianBlur(Lr,(0,0),s2))
+    ar=ar-0.45*m*(1-ink)*np.clip(cv2.GaussianBlur(ar,(0,0),s1)-cv2.GaussianBlur(ar,(0,0),s2),-4,4)
+    Lr=Lr-0.15*m*(1-ink)*np.clip(cv2.GaussianBlur(Lr,(0,0),s1)-cv2.GaussianBlur(Lr,(0,0),s2),-4,4)
     out=np.stack([Lr,ar,br],-1).clip(0,255).astype(np.uint8)
     return cv2.cvtColor(out,cv2.COLOR_LAB2RGB)

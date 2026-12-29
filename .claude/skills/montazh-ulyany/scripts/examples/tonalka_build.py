@@ -6,8 +6,9 @@ FD='/home/user/personal/.claude/skills/montazh-ulyany/fonts'
 SRC='dl/src.mov'; FPS=60; K=float(os.environ.get('K','1')); OW,OH=int(1080*K),int(1920*K)
 END=13.97; RT_FROM=6.383          # кадры «половина лица накрашена»
 HOOK_END=1.733                    # первые 2 плана
-GRADE="colortemperature=temperature=5600:mix=0.35:pl=1,curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03"
-SUBY,SUBY_H,SUBFS=430,600,54      # субтитры наверху на тёмном полотенце; во время заголовка — под ним
+GRADE=("colortemperature=temperature=7000:mix=0.5:pl=1,colorbalance=bm=0.03,curves=master='0/0.01 0.25/0.245 0.5/0.5 0.75/0.755 1/0.985',eq=saturation=1.03,"
+       "format=gbrp,selectivecolor=correction_method=relative:yellows='0 0 -0.15 0':reds='0 0 -0.06 0',format=yuv420p")   # v2: картинка менее жёлтая (было тепло 5600)
+SUBY,SUBY_H,SUBFS=430,640,54      # субтитры наверху на тёмном полотенце; во время заголовка — под ним
 def ts(t): t=max(0,t); return f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 # --- слова
 W=json.load(open('words.json')); ws=[]
@@ -23,7 +24,8 @@ for i,(a,b,w) in enumerate(ws):
     ev.append(f"Dialogue: 1,{ts(a)},{ts(e)},Sub,,0,0,0,,{{\\pos(540,{y})}}{w}")
 # --- заголовок: Playfair Regular + Italic (не жирный), курсив на случайных частях слов
 I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'
-HOOK=[(R+'при'+I+'гова'+R+'риваю эту',260),(I+'то'+R+'налку к '+I+'sol'+R+'d out',332)]
+BOR='{\\c&H2C1E7A&}'; BEI='{\\c&HD3EBF5&}'   # v2: «sold out» бордовый #7A1E2C
+HOOK=[(R+'при'+I+'гова'+R+'риваю эту',330),(I+'то'+R+'налку к '+BOR+I+'sol'+R+'d out'+BEI,396)]   # v2: ниже (было 260) и плотнее (шаг 66, было 72)
 for t,y in HOOK: ev.append(f"Dialogue: 2,{ts(0)},{ts(HOOK_END)},Hook,,0,0,0,,{{\\an8\\pos(540,{y})\\fsp-4}}{t}")
 ass=f"""[Script Info]
 ScriptType: v4.00+
@@ -41,7 +43,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """+'\n'.join(ev)+'\n'
 open('subs.ass','w').write(ass)
 # мягкое затемнение верха под заголовком
-g=np.zeros((OH,OW,4),np.uint8); h=int(620*K); a=(np.linspace(1,0,h)**1.6*0.40*255).astype(np.uint8)
+g=np.zeros((OH,OW,4),np.uint8); h=int(700*K); a=(np.linspace(1,0,h)**1.6*0.40*255).astype(np.uint8)
 g[:h,:,3]=a[:,None]; Image.fromarray(g).save('grad.png')
 if __name__=='__main__' and len(sys.argv)>2:
     rt,out=sys.argv[1],sys.argv[2]

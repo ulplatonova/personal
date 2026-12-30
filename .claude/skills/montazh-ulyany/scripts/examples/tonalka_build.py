@@ -46,9 +46,11 @@ open('subs.ass','w').write(ass)
 # мягкое затемнение верха под заголовком
 g=np.zeros((OH,OW,4),np.uint8); h=int(700*K); a=(np.linspace(1,0,h)**1.6*0.40*255).astype(np.uint8)
 g[:h,:,3]=a[:,None]; Image.fromarray(g).save('grad.png')
+FINAL=['-c:v','libx265','-preset','slow','-pix_fmt','yuv420p10le','-x265-params','log-level=error:aq-mode=1:psy-rd=4:psy-rdoq=15:deblock=-3,-3:no-sao=1',
+       '-b:v','16M','-maxrate','22M','-bufsize','32M','-tag:v','hvc1','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709']
 if __name__=='__main__' and len(sys.argv)>2:
     rt,out=sys.argv[1],sys.argv[2]
     fc=(f"[0:v]format=rgb24,setpts=PTS-STARTPTS[b];[1:v]format=rgba,fade=t=out:st={HOOK_END-0.01}:d=0.01:alpha=1[gr];"
         f"[b][gr]overlay=0:0:enable='lt(t,{HOOK_END})':shortest=0,subtitles=subs.ass:fontsdir={FD},format=yuv420p[v]")
     subprocess.run(['ffmpeg','-v','error','-y','-i',rt,'-loop','1','-t',str(END),'-i','grad.png','-filter_complex',fc,'-map','[v]','-t',str(END),'-r',str(FPS),
-        '-c:v','libx264','-crf',os.environ.get('CRF','15'),'-preset','slow','-tune','grain',out],check=True)
+        *(FINAL if os.environ.get('FINAL') else ['-c:v','libx264','-crf',os.environ.get('CRF','15'),'-preset','slow','-tune','grain']),out],check=True)

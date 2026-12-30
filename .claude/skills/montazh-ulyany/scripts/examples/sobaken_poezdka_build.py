@@ -27,6 +27,10 @@ for i,(a,b,w) in enumerate(ws):
 I='{\\fnPlayfairUGCItalic}'; R='{\\fnPlayfairUGC}'; BOR='{\\c&H2C1E7A&}'; BEI='{\\c&HD3EBF5&}'
 HOOK=[(R+'собираем '+I+'соба'+R+'кена',330),(R+'в '+I+'зим'+R+'нюю по'+I+'ез'+R+'дку',396)]   # как в «Тоналке»: Playfair Regular+Italic, бежевый; бордовый на тёмном полу не читается — весь бежевый
 for t,y in HOOK: ev.append(f"Dialogue: 2,{ts(0)},{ts(HOOK_END)},Hook,,0,0,0,,{{\\an8\\pos(540,{y})\\fsp-4}}{t}")
+import re as _re
+for t,y in HOOK:   # v4: лёгкая тень под заголовком — читается на фоне гирлянд
+    tt=_re.sub(r"\\c&H[0-9A-F]+&","",t)
+    ev.append(f"Dialogue: 1,{ts(0)},{ts(HOOK_END)},Hook,,0,0,0,,{{\\an8\\pos(542,{y+3})\\fsp-4\\1c&H1A1410&\\1a&HA0&\\blur8}}{tt}")
 open('subs.ass','w').write(f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080

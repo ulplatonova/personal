@@ -7,7 +7,7 @@ SRC='dl/src.mov'; FPS=60; K=float(os.environ.get('K','1')); OW,OH=int(1080*K),in
 END=22.98; HOOK_END=2.524            # первые 2 плана
 GRADE=("colorbalance=rm=0.015:gm=-0.035:bm=0.01,curves=master='0/0.04 0.25/0.27 0.5/0.52 0.75/0.76 1/0.96',eq=saturation=0.92,"   # v2: мягко, не контрастно, не ярко
        "format=gbrp,selectivecolor=correction_method=relative:yellows='-0.2 0.07 0.03 0':greens='-0.3 0.14 0 0':reds='0.1 0 0.02 0',format=yuv420p")
-SUBY,SUBFS=430,48
+SUBY,SUBFS=1480,48   # v3: субтитры внизу (заголовок остаётся сверху)
 def ts(t): t=max(0,t); return f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 FIX={'бакена':'собакена','берем':'берём','пеленки':'пелёнки'}
 W=json.load(open('words.json')); ws=[]
